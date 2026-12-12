@@ -36,16 +36,11 @@ import pro.cslauncher.core.launch.FixAction
 import pro.cslauncher.core.profile.Profile
 
 /**
- * Mobile-first unboxed home screen for horizontal/landscape gameplay:
- * - Center Hero: Unboxed 3D character model standing freely on an open stage with grounded radial shadow,
- *   smooth 360° drag rotation, gyro tilt reactivity, and tap-triggered emotes.
- * - Center Bottom: Futuristic glowing Play button with launch state, live progress, profile selector,
- *   one-touch wallpaper customization, and emote triggers.
- * - Left Wing: Floating frosted glass gaming capsules (Worlds, Wardrobe, Discover, Accounts) positioned
- *   for thumb ergonomics.
- * - Right Wing: Floating frosted glass utility capsules (Controls, Friends, Profiles, Captures)
- *   positioned for right thumb ergonomics.
- * - Top Center: Floating diagnostic capsule that alerts on launch issues.
+ * Arclight's landscape launcher home:
+ * - The wallpaper remains visible through the empty center; no character or center hero panel.
+ * - Left and right glass action rails keep the launcher tools within reach.
+ * - The bottom-center Play deck retains launch state, progress, profile selection and wallpaper controls.
+ * - A compact diagnostic capsule appears only when a launch issue needs attention.
  */
 @Composable
 fun HomeScreen(
@@ -66,7 +61,6 @@ fun HomeScreen(
     val job = profile?.let { profileJob(jobs, it) }
     val isLaunching = ui.launching || state in setOf(PlayState.PREPARING, PlayState.LAUNCHING)
     val isDownloading = !isLaunching && (job != null || state in setOf(PlayState.DOWNLOADING, PlayState.VERIFYING, PlayState.UPDATING))
-    val autoEmotes = remember { PlayerEmote.entries.filterNot { it == PlayerEmote.ROCKET_HYPE || it == PlayerEmote.DOWNLOADING } }
 
     // Wallpaper customization launcher
     val mediaScope = rememberCoroutineScope()
@@ -243,7 +237,7 @@ fun HomeScreen(
                     .padding(horizontal = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // 1. Profile selector
+                // Selected instance
                 Row(
                     Modifier.weight(1f).pressable {
                         if (profiles.isEmpty()) onTab(Tab.PROFILES) else { MinecraftSound.playDrawer(true); pickProfile = true }
@@ -265,7 +259,7 @@ fun HomeScreen(
                 Box(Modifier.width(1.dp).height(14.dp).background(Color(0x22FFFFFF)))
                 Spacer(Modifier.width(6.dp))
 
-                // 2. Wallpaper picker
+                // Wallpaper picker
                 Row(
                     Modifier.pressable {
                         if (profile != null) pickBackground.launch(arrayOf("image/*", "video/mp4")) else onTab(Tab.PROFILES)
@@ -296,10 +290,6 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.width(1.dp).height(14.dp).background(Color(0x22FFFFFF)))
-                Spacer(Modifier.width(6.dp))
-
-
             }
         }
 
