@@ -206,7 +206,7 @@ fun ControlsScreen(vm: LauncherViewModel, onBack: () -> Unit, onBrowse: () -> Un
 @Composable
 private fun LayoutMiniPreview(layout: ControlLayout, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(10.dp)
-    Box(modifier.clip(shape).background(Color(0xFFA8CFE2)).border(1.dp, Color(0xAAFFFFFF), shape)) {
+    Box(modifier.clip(shape).background(Color(0xFF140D17)).border(1.dp, Color(0xAAFFFFFF), shape)) {
         Image(painterResource(R.drawable.control_studio_scene), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize().padding(5.dp)) {
         val elements = layout.elements(layout.defaultMode).filter { it.parentId == null && it.opacity > 0.01f }
