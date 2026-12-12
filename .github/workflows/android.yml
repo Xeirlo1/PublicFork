@@ -67,8 +67,16 @@ jobs:
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
           (yes | "$SDKM" --licenses > /dev/null) || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "ndk;27.3.13750724" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Package the matching ARM32 C++ runtime
+        run: |
+          CXX32="$ANDROID_HOME/ndk/27.3.13750724/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/arm-linux-androideabi/libc++_shared.so"
+          test -s "$CXX32" || { echo "::error::NDK r27d ARM32 libc++_shared.so is missing"; exit 1; }
+          mkdir -p app/src/main/jniLibs/armeabi-v7a
+          install -m 0644 "$CXX32" app/src/main/jniLibs/armeabi-v7a/libc++_shared.so
+          sha256sum app/src/main/jniLibs/armeabi-v7a/libc++_shared.so
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -164,6 +172,7 @@ jobs:
             grep -q "assets/bundled/$ABI/components/mobileglues.zip" /tmp/bundled.txt
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsglfw.so"
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsrelay.so"
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libc++_shared.so"
           done
           echo "Java runtimes are bundled per ABI when the upstream Android OpenJDK release publishes them."
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
