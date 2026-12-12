@@ -118,7 +118,7 @@ internal fun EmoteWheel(
                         Modifier.weight(1f, fill = true)
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (p.reduceTransparency) Color(0xFF1A1C22) else Color(0x35000000))
+                            .background(if (p.reduceTransparency) Color(0xFF140D17) else Color(0x35000000))
                             .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -249,8 +249,8 @@ internal fun EmoteWheel(
                             drawCircle(
                                 brush = Brush.radialGradient(
                                     listOf(
-                                        if (p.reduceTransparency) Color(0xFF1E2028) else Color(0xCC161820),
-                                        if (p.reduceTransparency) Color(0xFF15171D) else Color(0xDD101218)
+                                        if (p.reduceTransparency) Color(0xFF1A111B) else Color(0xCC100912),
+                                        if (p.reduceTransparency) Color(0xFF100912) else Color(0xDD08070B)
                                     ),
                                     center = center,
                                     radius = rOut
@@ -319,7 +319,7 @@ internal fun EmoteWheel(
                                 center = center,
                                 style = Stroke(width = 1.2.dp.toPx())
                             )
-                            drawCircle(Color(0xE8101218), radius = rIn, center = center)
+                            drawCircle(Color(0xE8100912), radius = rIn, center = center)
                             drawCircle(Color(0x38FFFFFF), radius = rIn, center = center, style = Stroke(width = 1.1.dp.toPx()))
                         }
 
