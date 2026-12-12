@@ -35,7 +35,7 @@ jobs:
   # ------------------------------------------------------------------ APK (always)
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -73,22 +73,32 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Restore verified bundled payloads from the pinned release
+      - name: Install native build tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ant ninja-build python3-pip > /dev/null
+
+      - name: Build public-source LWJGL 3.3.3, GL4ES and MobileGlues bundle
         env:
-          GH_TOKEN: ${{ secrets.CS_PAYLOAD_REPO_TOKEN }}
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+          JOBS: 4
         run: |
-          test -n "$GH_TOKEN" || { echo "::error::CS_PAYLOAD_REPO_TOKEN is required to read the private pinned payload"; exit 1; }
-          mkdir -p payload
-          gh release download "$PAYLOAD_TAG" --repo "JoooaoooDVD/cs-launcher-x" --pattern "$PAYLOAD_ZIP" --dir payload
-          test -s "payload/$PAYLOAD_ZIP" || { echo "::error::Release asset $PAYLOAD_ZIP is missing"; exit 1; }
-          echo "$PAYLOAD_SHA256  payload/$PAYLOAD_ZIP" | sha256sum -c - || { echo "::error::Bundled payload checksum mismatch"; exit 1; }
-          rm -rf payload/unpacked && mkdir -p payload/unpacked
-          unzip -q "payload/$PAYLOAD_ZIP" 'bundled/*' -d payload/unpacked
-          test -f payload/unpacked/bundled/arm64-v8a/index.json || { echo "::error::index.json missing from bundled payload"; exit 1; }
+          tools/natives/build_natives.sh gen
+          tools/natives/build_natives.sh build arm64-v8a payload
+
+      - name: Build public-source LWJGL 3.4.3 bundle (Minecraft 26.x)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
+          JOBS: 4
+        run: |
+          tools/natives34/build.sh build arm64-v8a payload
+          tools/natives34/build.sh package payload payload arm64-v8a
+
+      - name: Install generated bundle into app assets
+        run: |
+          test -f payload/bundled/arm64-v8a/index.json
           mkdir -p app/src/main/assets
           rm -rf app/src/main/assets/bundled
-          cp -a payload/unpacked/bundled app/src/main/assets/bundled
-          find app/src/main/assets/bundled -maxdepth 3 -type f -printf '%10s  %p\n' | sort -k2 | head -40
+          cp -a payload/bundled app/src/main/assets/bundled
+          cat app/src/main/assets/bundled/arm64-v8a/index.json
         shell: bash
 
       - name: Set up Go for relay tests
@@ -142,16 +152,9 @@ jobs:
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/bundled/.*(index.json|\.zip|\.tar\.xz)" | tee /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/lwjgl3-android.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/lwjgl34-android.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/runtimes/jre25.tar.xz" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/runtimes/jre21.tar.xz" /tmp/bundled.txt
+          grep -q "assets/bundled/arm64-v8a/components/gl4es.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/mobileglues.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/android-extras.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/csge.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/ltw.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/krypton.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/angle.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/osmesa-zink.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/turnip.zip" /tmp/bundled.txt
+          echo "Java runtimes are provisioned from the public Android OpenJDK releases on first use."
           ! unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -qE "lib/(armeabi-v7a|x86_64|x86)/" || { echo "::error::non-arm64 native libraries in the APK"; exit 1; }
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsglfw.so"
