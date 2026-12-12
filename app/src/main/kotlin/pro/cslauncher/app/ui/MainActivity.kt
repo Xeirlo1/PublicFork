@@ -343,8 +343,8 @@ fun LauncherApp(vm: LauncherViewModel, animatedBackground: Boolean = true, initi
                 .fillMaxHeight().width(60.dp).padding(start = 4.dp, end = 4.dp, top = 5.dp, bottom = 7.dp)
                 .background(Color(0x3B140D17), RoundedCornerShape(16.dp)).border(1.dp, Color(0x30FFFFFF), RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pro.cslauncher.app.R.drawable.cs_logo),
-                    contentDescription = "CS Launcher X", modifier = Modifier.size(36.dp).clip(RoundedCornerShape(7.dp)))
+                androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pro.cslauncher.app.R.drawable.arclight_logo),
+                    contentDescription = "Arclight Launcher", modifier = Modifier.size(36.dp).clip(RoundedCornerShape(7.dp)))
                 Spacer(Modifier.height(5.dp))
                 Column(Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -374,9 +374,9 @@ fun LauncherApp(vm: LauncherViewModel, animatedBackground: Boolean = true, initi
             Row(Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsPadding(insets)
                 .padding(start = 68.dp, end = 8.dp).height(50.dp), verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("CS", color = LocalPalette.current.accent, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    Text("ARCLIGHT", color = LocalPalette.current.accent, fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = .3.sp)
                     Spacer(Modifier.width(4.dp))
-                    Text("LAUNCHER X", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = .5.sp, maxLines = 1)
+                    Text("LAUNCHER", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, letterSpacing = .5.sp, maxLines = 1)
                     Spacer(Modifier.width(10.dp))
                     Text(when (tab) { Tab.HOME -> "HOME"; Tab.PROFILES -> "PROFILES"; Tab.MANAGER -> "MANAGER"; Tab.BROWSE -> "DISCOVER"; Tab.FRIENDS -> "FRIENDS"; Tab.SERVERS -> "SERVERS"; Tab.PARTNERS -> "PARTNERS"; Tab.SETTINGS -> "SETTINGS" },
                         color = LocalPalette.current.accent, fontWeight = FontWeight.Bold, fontSize = 8.sp, maxLines = 1,
