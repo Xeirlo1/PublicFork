@@ -7,13 +7,13 @@ import java.io.FileOutputStream
 import java.io.InputStream
 
 /**
- * CS Dynamic Branding Engine (Ported from CSL2).
+ * Arclight Game Branding Engine (Ported from CSL2).
  * Customizes the Minecraft game's home screen, title, 360 panorama, cyber buttons,
  * dark loading screen, and splash texts entirely via generated resource pack.
  */
 object GameBrandingManager {
     private const val TAG = "GameBranding"
-    const val PACK_DIR_NAME = "CS Launcher Plus"
+    const val PACK_DIR_NAME = "Arclight Launcher"
     const val PACK_ENTRY = "file/$PACK_DIR_NAME"
     private const val ASSET_DIR = "cs_branding"
 
@@ -75,7 +75,7 @@ object GameBrandingManager {
     )
 
     /**
-     * Applies CS Dynamic Branding or Vanilla look to the target game directory.
+     * Applies Arclight game appearance or Vanilla look to the target game directory.
      * Called before Minecraft launches or when toggled in settings.
      */
     fun applyBranding(context: Context, gameDir: File, versionId: String, enabled: Boolean) {
@@ -86,7 +86,7 @@ object GameBrandingManager {
                 generatePackIfNeeded(context, packDir, versionId)
                 // 2. Enable in options.txt
                 updateOptionsFile(File(gameDir, "options.txt"), enablePack = true)
-                CsLog.i(TAG, "Applied CS Custom Game Home Screen to ${gameDir.name}")
+                CsLog.i(TAG, "Applied Arclight custom game appearance to ${gameDir.name}")
             } else {
                 // Disable in options.txt
                 updateOptionsFile(File(gameDir, "options.txt"), enablePack = false)
@@ -98,7 +98,7 @@ object GameBrandingManager {
     }
 
     private fun generatePackIfNeeded(context: Context, packDir: File, versionId: String) {
-        val marker = File(packDir, ".cs-dynamic-branding.json")
+        val marker = File(packDir, ".arclight-dynamic-branding.json")
         if (packDir.isDirectory && marker.isFile) {
             // Already generated and intact
             return
@@ -112,7 +112,7 @@ object GameBrandingManager {
             {
               "pack": {
                 "pack_format": $packFormat,
-                "description": "CS Launcher X Dynamic Game Appearance"
+                "description": "Arclight Launcher Game Appearance"
               }
             }
         """.trimIndent()
