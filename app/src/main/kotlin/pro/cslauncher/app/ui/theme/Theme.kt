@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Dark monochrome glass (Round 9, simple font and icons since Round 10). Smoky translucent white surfaces over a near-black field, white text in three
- * strengths, and exactly one accent (neon amethyst pink) for Play, primary actions, selection and progress. Danger/warning are
+ * strengths, and exactly one accent (neon pink) for Play, primary actions, selection and progress. Danger/warning are
  * used only for real problems. Pixel font (AppFont) everywhere.
  */
 @Immutable
@@ -21,31 +21,31 @@ data class CsPalette(
     val textSecondary: Color = Color(0xFFB4B7BF),
     val textMuted: Color = Color(0xFF7D818B),
     /** The single accent. */
-    val accent: Color = Color(0xFFC45AAB),
+    val accent: Color = Color(0xFFFF4FD8),
     /** Slightly deeper accent, only for the pressed/edge shade of accent surfaces. */
-    val accent2: Color = Color(0xFF8E3F7B),
+    val accent2: Color = Color(0xFFB8328A),
     /** Text/icons drawn on top of the accent. */
-    val onAccent: Color = Color(0xFFFFF4FB),
+    val onAccent: Color = Color(0xFF180713),
     val success: Color = Color(0xFF6FE3A5),
     val danger: Color = Color(0xFFFF7A7A),
     val warning: Color = Color(0xFFF2C46D),
     val info: Color = Color(0xFFC9CCD3),
     /** Card fill: smoky translucent frosted glass. */
-    val glass: Color = Color(0x33181A22),
+    val glass: Color = Color(0x33140D17),
     /** Popups (dialogs, download panel, game menu, dock): frosted glass overlay. */
-    val glassStrong: Color = Color(0x7512141C),
+    val glassStrong: Color = Color(0x75100912),
     /** Recessed fill: text fields, tracks, log views. */
     val inset: Color = Color(0x35000000),
     /** Light rim along glass edges. */
     val stroke: Color = Color(0x33FFFFFF),
     val shadow: Color = Color(0xFF000000),
-    val background: Color = Color(0xFF0B0E13),
+    val background: Color = Color(0xFF08070B),
     val reduceTransparency: Boolean = false,
 )
 
 val DarkGlass = CsPalette()
 /** Same colours with solid surfaces for people who asked for less transparency. */
-val DarkGlassOpaque = CsPalette(glass = Color(0xFF1C222C), glassStrong = Color(0xFF171D27), reduceTransparency = true)
+val DarkGlassOpaque = CsPalette(glass = Color(0xFF1A111B), glassStrong = Color(0xFF130D15), reduceTransparency = true)
 
 /** Kept for older call sites/tests that referenced the light palette by name. */
 val LightGlass = DarkGlass
