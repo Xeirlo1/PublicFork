@@ -136,7 +136,7 @@ jobs:
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --console=plain
 
-      - name: Verify APK signature (v2 + v3; v1 is not used for minSdk 26)
+      - name: Verify debug APK signature
         run: |
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
@@ -144,11 +144,11 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -1
 
       - name: Native dependency check (every DT_NEEDED of APK libs, runtimes and components resolves)
-        run: python3 tools/check_bundle_needed.py app/build/outputs/apk/release/app-release.apk app/src/main/assets
+        run: python3 tools/check_bundle_needed.py app/build/outputs/apk/debug/app-debug.apk app/src/main/assets
 
       - name: Verify bundled payloads inside the APK
         run: |
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -E "assets/bundled/.*(index.json|\.zip|\.tar\.xz)" | tee /tmp/bundled.txt
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/bundled/.*(index.json|\.zip|\.tar\.xz)" | tee /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/lwjgl3-android.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/lwjgl34-android.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/runtimes/jre25.tar.xz" /tmp/bundled.txt
@@ -161,29 +161,29 @@ jobs:
           grep -q "assets/bundled/arm64-v8a/components/angle.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/osmesa-zink.zip" /tmp/bundled.txt
           grep -q "assets/bundled/arm64-v8a/components/turnip.zip" /tmp/bundled.txt
-          ! unzip -l app/build/outputs/apk/release/app-release.apk | grep -qE "lib/(armeabi-v7a|x86_64|x86)/" || { echo "::error::non-arm64 native libraries in the APK"; exit 1; }
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libcsglfw.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libc++_shared.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libcs_engine.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libcs_e4mc.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libcsrelay.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "lib/arm64-v8a/libunpack200.so"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "assets/horizon/engine-data.zip"
-          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "assets/horizon/BUILD.json"
+          ! unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -qE "lib/(armeabi-v7a|x86_64|x86)/" || { echo "::error::non-arm64 native libraries in the APK"; exit 1; }
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsglfw.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libc++_shared.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcs_engine.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcs_e4mc.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsrelay.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libunpack200.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/horizon/engine-data.zip"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/horizon/BUILD.json"
 
       - name: Verify Arclight launcher identity and default textures
         run: |
           python3 - <<'PYCODE'
           import zipfile, struct
-          with zipfile.ZipFile('app/build/outputs/apk/release/app-release.apk') as apk:
+          with zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk') as apk:
               for name, size in [('skins/csx-default-skin.png', (64, 64)), ('skins/csx-default-cape.png', (256, 128))]:
                   data = apk.read(name)
                   assert data[:8] == b'\x89PNG\r\n\x1a\n'
                   assert struct.unpack('>II', data[16:24]) == size, name
                   print('Verified', name, size)
           PYCODE
-          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk > /tmp/csx-badging.txt
+          "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk > /tmp/csx-badging.txt
           grep -q "application-label:'Arclight Launcher'" /tmp/csx-badging.txt
 
       - name: Verify restored Rust engine and absence of Starling payloads
@@ -191,7 +191,7 @@ jobs:
           python3 - <<'PYCODE'
           import json, zipfile, hashlib
           lock = json.load(open('tools/cs_engine.lock.json'))
-          with zipfile.ZipFile('app/build/outputs/apk/release/app-release.apk') as apk:
+          with zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk') as apk:
               build = json.loads(apk.read('assets/horizon/BUILD.json'))
               assert build['commit'] == lock['commit']
               for entry, source in [('lib/arm64-v8a/libcs_engine.so','libcs_engine-arm64-v8a.so'), ('lib/arm64-v8a/libcs_e4mc.so','libcs_e4mc-arm64-v8a.so'), ('assets/horizon/engine-data.zip','engine-data.zip')]:
