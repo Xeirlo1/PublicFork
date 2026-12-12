@@ -34,9 +34,9 @@ private val LaunchPlate = GenericShape { size, _ ->
 
 @Composable
 internal fun ForgedPlayButton(label: String, icon: String, enabled: Boolean, danger: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val ink = if (danger) Color(0xFF4B101A) else Color(0xFF121721)
+    val ink = if (danger) Color(0xFF4B101A) else Color(0xFF180713)
     val finish = if (danger) listOf(Color(0xFFFFD8D9), Color(0xFFE89AA8), Color(0xFFFFD5DD))
-        else listOf(Color(0xFFFAFCFF), Color(0xFFB7C1D2), Color(0xFFE5EBF5))
+        else listOf(Color(0xFFFFDDF6), Color(0xFFFF8BE4), Color(0xFFE9B2DD))
     Box(modifier.height(54.dp).clip(LaunchPlate)
         .background(Brush.linearGradient(finish))
         .drawBehind {
@@ -56,14 +56,14 @@ internal fun ForgedPlayButton(label: String, icon: String, enabled: Boolean, dan
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.width(42.dp)) {
-                Text("CS / X", color = ink.copy(alpha = .75f), fontSize = 9.sp, letterSpacing = .8.sp, fontWeight = FontWeight.Black)
+                Text("ARCLIGHT", color = ink.copy(alpha = .75f), fontSize = 9.sp, letterSpacing = .8.sp, fontWeight = FontWeight.Black)
                 Text("LAUNCH", color = ink.copy(alpha = .55f), fontSize = 6.sp, letterSpacing = 1.sp)
             }
             Box(Modifier.width(1.dp).height(23.dp).background(ink.copy(alpha = .2f)))
             Text(label, color = ink, fontWeight = FontWeight.Black, fontSize = 15.sp, letterSpacing = 1.7.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
             Box(Modifier.size(34.dp).background(ink, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                AppIcon(icon, size = 18.dp, tint = Color(0xFFF1F5FC))
+                AppIcon(icon, size = 18.dp, tint = Color(0xFFFFDDF6))
             }
         }
     }
