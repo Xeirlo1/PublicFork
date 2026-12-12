@@ -171,132 +171,96 @@ data class PresenceInput(
 )
 
 object PresenceComposer {
-    const val APP_NAME = "CS Launcher X"
-    const val ASSETS_BASE_URL = "https://raw.githubusercontent.com/JoooaoooDVD/cslauncher-assets/main/"
-    const val LOGO_URL = ASSETS_BASE_URL + "cs_launcher_logo.png"
-    const val DISCORD_INVITE_URL = "https://discord.gg/GRR4BUx5kw"
-    const val YOUTUBE_URL = "https://youtube.com/@craft-studio-official?si=oQ1Yr8QIreeiQ4IU"
-    val BUTTONS = listOf(PresenceButton("Join our Discord", DISCORD_INVITE_URL), PresenceButton("YouTube channel", YOUTUBE_URL))
+    const val APP_NAME = "Arclight Launcher"
+    // Public launcher logo; Discord requires a public HTTPS image URL for external rich-presence assets.
+    const val LOGO_URL = "https://raw.githubusercontent.com/Xeirlo1/PublicFork/main/app/src/main/res/drawable-nodpi/arclight_logo.png"
 
-    /** Discord_ActivityTypes: 0 = Playing, 2 = Listening. */
     const val ACTIVITY_PLAYING = 0
-    const val ACTIVITY_LISTENING = 2
-
-    /** Discord_StatusDisplayTypes: 0 = application name, 1 = state, 2 = details. */
     const val DISPLAY_NAME = 0
     const val DISPLAY_DETAILS = 2
 
-    fun loaderIconUrl(loader: String): String = ASSETS_BASE_URL + (if (loader.isEmpty() || loader == "csengine") "grass_block" else loader) + ".png"
+    fun loaderIconUrl(loader: String): String =
+        LOGO_URL
 
-    /** Cuts a line so it fits the Discord mobile card without wrapping. */
     fun fit(text: String, max: Int = 32): String {
         val t = text.trim()
         return if (t.length <= max) t else t.take(max - 1).trim() + "…"
     }
 
-    /** Discord accepts at most 128 characters per field. */
     private fun clamp(text: String): String = if (text.length <= 120) text else text.take(119) + "…"
 
-    private fun plural(n: Int, one: String, many: String) = "$n " + if (n == 1) one else many
-
-    /**
-     * Addresses that must not be shown to others: localhost, LAN names (`.local`, `.lan`, `.home`, `.internal`, names
-     * without a dot) and bare IP addresses (typically a friend's home server; showing it would publish their IP).
-     */
     fun isPrivateAddress(host: String): Boolean {
         val h = host.trim().lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
         if (h.isEmpty() || h == "localhost" || h.startsWith("127.") || h == "0.0.0.0") return true
         if (h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home") || h.endsWith(".internal")) return true
         if (!h.contains('.') && !h.contains(':')) return true
-        if (Regex("""\d{1,3}(\.\d{1,3}){3}""").matches(h)) return true
+        if (Regex("""\\d{1,3}(\\.\\d{1,3}){3}""").matches(h)) return true
         return h.contains(':')
     }
 
     fun compose(input: PresenceInput): PresenceSpec {
         val info = input.info
-        val profile = info?.profileName?.trim()?.ifEmpty { null } ?: "Minecraft"
-        val version = info?.minecraftVersion.orEmpty()
-        val loader = info?.loader.orEmpty()
-        val loaderLabel = PresenceInfo.loaderLabel(loader)
-        val mods = if (loader.isEmpty() || loader == "optifine") 0 else input.mods
-        val loaderIcon = loaderIconUrl(loader)
-        val profileIcon = input.profileIconUrl ?: info?.iconUrl ?: loaderIcon
-
-        val stack = buildList {
+        val version = info?.minecraftVersion?.takeIf { it.isNotBlank() } ?: ""
+        val loader = PresenceInfo.loaderLabel(info?.loader.orEmpty())
+        val versionLabel = buildList {
             if (version.isNotEmpty()) add("Minecraft $version")
-            if (loaderLabel.isNotEmpty()) add(loaderLabel)
-            if (mods > 0) add(plural(mods, "mod", "mods"))
+            if (loader.isNotEmpty()) add(loader)
+            if (input.mods > 0 && info?.loader.orEmpty().isNotEmpty() && info?.loader != "optifine") {
+                add("${input.mods} ${if (input.mods == 1) "mod" else "mods"}")
+            }
         }.joinToString(" · ").ifEmpty { "Minecraft" }
-        val shortStack = fit(buildList {
-            if (version.isNotEmpty()) add(version)
-            if (loaderLabel.isNotEmpty()) add(loaderLabel)
-            if (mods > 0) add(plural(mods, "mod", "mods"))
-        }.joinToString(" · ").ifEmpty { "Minecraft" })
-        val loaderText = (loaderLabel.ifEmpty { "Minecraft" } + if (version.isEmpty()) "" else " $version")
-        val full = "$profile · $stack"
 
-        val p = input.place
-        val details: String; var state: String; val largeImage: String; val largeText: String
-        var smallImage: String? = LOGO_URL; var smallText: String? = APP_NAME
-        var display = DISPLAY_DETAILS; var largeUrl: String? = null
-        var partyId: String? = null; var partySize = 0; var partyMax = 0
-        val player = info?.playerName?.trim().orEmpty()
-        val head = input.playerHeadUrl?.takeIf { player.isNotEmpty() }
-        // In the game the small picture is the player's own head (skin face) when it is known, otherwise the loader art.
-        fun playerBadge(fallbackImage: String, fallbackText: String) {
-            if (head != null) { smallImage = head; smallText = "Playing as $player · $loaderText" }
-            else { smallImage = fallbackImage; smallText = if (player.isNotEmpty()) "Playing as $player · $fallbackText" else fallbackText }
-        }
+        val details: String
+        val state: String
+        val start = input.startEpochSec
         when (input.scene) {
             Scene.HOME -> {
-                details = "Home screen"
-                state = if (info != null) "Profile: " + fit(profile, 26) else "Picking a profile"
-                largeImage = LOGO_URL; largeText = "$APP_NAME · Minecraft Java on Android"
-                smallImage = null; smallText = null
-                display = DISPLAY_NAME; largeUrl = YOUTUBE_URL
+                details = "Launcher open"
+                state = "Browsing profiles"
             }
-            Scene.LAUNCHING -> { details = fit("Launching $profile"); state = shortStack; largeImage = profileIcon; largeText = full }
-            Scene.LOADING -> { details = fit(profile); state = "Loading…"; largeImage = profileIcon; largeText = full }
+            Scene.LAUNCHING -> {
+                details = "Launching Minecraft"
+                state = versionLabel
+            }
+            Scene.LOADING -> {
+                details = "Playing Minecraft"
+                state = "Starting · $versionLabel"
+            }
             Scene.MENU -> {
-                details = fit(profile); state = "Main menu"; largeImage = profileIcon; largeText = full
-                if (head != null) playerBadge(LOGO_URL, APP_NAME)
+                details = "Playing Minecraft"
+                state = "Main menu · $versionLabel"
             }
             Scene.SINGLEPLAYER -> {
-                details = fit(profile); state = if (p.world.isEmpty()) "Singleplayer world" else fit("World: ${p.world}")
-                largeImage = profileIcon; largeText = full; playerBadge(loaderIcon, loaderText)
+                details = "Playing Minecraft"
+                state = "Singleplayer · $versionLabel"
             }
             Scene.LAN_HOST -> {
-                details = fit(profile); state = if (p.world.isEmpty()) "Hosting a LAN world" else fit("LAN world: ${p.world}")
-                largeImage = profileIcon; largeText = full; playerBadge(loaderIcon, loaderText)
+                details = "Playing Minecraft"
+                state = "Multiplayer · LAN · $versionLabel"
             }
             Scene.MULTIPLAYER -> {
-                val private = isPrivateAddress(p.host)
-                val shownHost = if (private || !input.showServerAddress) null else p.host
-                val serverName = input.serverName?.trim()?.ifEmpty { null } ?: shownHost ?: if (private) "Private server" else "A server"
-                val status = input.server
-                details = fit(serverName); state = fit("Multiplayer · $profile")
-                val online = status?.online; val max = status?.max
-                if (online != null && max != null && max > 0 && online >= 0) {
-                    // The party id is a hash, never the address; Discord shows "(online of max)" next to the state.
-                    partyId = "srv-" + Integer.toHexString((p.host.lowercase() + ":" + p.port).hashCode()); partySize = online.coerceAtMost(max).coerceAtLeast(1); partyMax = max
-                }
-                val hover = buildList {
-                    add(serverName); shownHost?.takeIf { it != serverName }?.let { add(it) }
-                    if (online != null) add(if (max != null && max > 0) "$online/$max online" else "$online online")
-                    status?.motd?.takeIf { !private }?.let { add(it) }
-                }.joinToString(" · ")
-                val icon = input.serverIconUrl
-                if (icon != null) {
-                    largeImage = icon; largeText = hover
-                    if (head != null) playerBadge(profileIcon, full) else { smallImage = profileIcon; smallText = full }
-                } else {
-                    largeImage = profileIcon; largeText = if (online != null || status?.motd != null) hover else full
-                    playerBadge(loaderIcon, loaderText)
-                }
+                details = "Playing Minecraft"
+                state = "Multiplayer · $versionLabel"
             }
         }
-        if (input.away && input.scene in setOf(Scene.MENU, Scene.SINGLEPLAYER, Scene.LAN_HOST, Scene.MULTIPLAYER)) state = fit("Away · $state")
-        return PresenceSpec(APP_NAME, clamp(details), clamp(state), largeImage, clamp(if (largeText.startsWith(APP_NAME)) largeText else "$APP_NAME · $largeText"), smallImage, smallText?.let(::clamp),
-            input.startEpochSec, display, largeUrl, BUTTONS, partyId, partySize, partyMax)
+        val finalState = if (input.away && input.scene !in setOf(Scene.HOME, Scene.LAUNCHING)) "Away · $state" else state
+        val smallText = if (loader.isNotEmpty()) loader else "Minecraft"
+        return PresenceSpec(
+            name = APP_NAME,
+            details = clamp(details),
+            state = clamp(finalState),
+            largeImage = LOGO_URL,
+            largeText = APP_NAME,
+            smallImage = null,
+            smallText = smallText,
+            startEpochSec = start,
+            statusDisplayType = if (input.scene == Scene.HOME) DISPLAY_NAME else DISPLAY_DETAILS,
+            largeUrl = null,
+            buttons = emptyList(),
+            partyId = null,
+            partySize = 0,
+            partyMax = 0,
+            activityType = ACTIVITY_PLAYING,
+        )
     }
 }
