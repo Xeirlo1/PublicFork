@@ -157,7 +157,7 @@ build_freetype() {
 build_openal() {
   log "OpenAL Soft $OPENAL_VERSION ($ABI)"
   [ -d "$WORK/openal-soft" ] || git clone -q --depth 1 --branch "$OPENAL_VERSION" https://github.com/kcat/openal-soft.git "$WORK/openal-soft"
-  cmake -S "$WORK/openal-soft" -B "$B/openal" "${CMAKE_ANDROID[@]}" -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF \
+  cmake -S "$WORK/openal-soft" -B "$B/openal" "${CMAKE_ANDROID[@]}" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DALSOFT_UTILS=OFF -DALSOFT_EXAMPLES=OFF -DALSOFT_TESTS=OFF \
     -DALSOFT_INSTALL=OFF -DALSOFT_BACKEND_OPENSL=ON -DALSOFT_REQUIRE_OPENSL=ON -DALSOFT_BACKEND_WAVE=ON >/dev/null
   cmake --build "$B/openal" -j"$JOBS" >/dev/null
   cp -L "$(ls "$B"/openal/libopenal.so* | head -1)" "$STAGE/lwjgl/lib/libopenal.so"
