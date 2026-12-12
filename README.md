@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/readme-banner.svg" alt="CS Launcher X — Minecraft: Java Edition on Android, by Craft Studio Team" width="100%">
+  <img src="docs/assets/readme-banner.svg" alt="Arclight Launcher — Minecraft: Java Edition on Android" width="100%">
   <br>
   <strong>Your Minecraft instances, friends and worlds — together on Android.</strong>
   <br><br>
@@ -11,7 +11,7 @@
 
 <br>
 
-CS Launcher X is a Minecraft: Java Edition launcher built for phones. It brings instance management, touch controls, content and multiplayer tools into one landscape interface.
+Arclight Launcher is a Minecraft: Java Edition launcher built for phones. It brings instance management, touch controls, content and multiplayer tools into one landscape interface.
 
 > **Version 1.0** · Android 8.0 or later · ARM64 device
 
@@ -71,16 +71,16 @@ World hosting depends on the relay, network and account configuration. The curre
 
 ## Getting started
 
-1. Download the APK from [GitHub Releases](https://github.com/craftstudioteam/CS-LAUNCHER-X/releases).
-2. Install and open CS Launcher X.
+1. Build or obtain the Arclight Launcher APK from this repository's Releases.
+2. Install and open Arclight Launcher.
 3. Add a Minecraft account, create an instance and choose a version.
 4. Install the instance and select **Play**. To use CS Friends, create or sign in to a CS account as well.
 
-The repository and releases are currently private, so access is required. CS Launcher X uses application ID `pro.cslauncher.x` and installs separately from older package IDs. Accounts and private files are not transferred automatically—keep the old app and back up your worlds before moving anything.
+The repository and releases are currently private, so access is required. Arclight Launcher currently uses application ID `pro.cslauncher.x` and installs separately from older package IDs. Accounts and private files are not transferred automatically—keep the old app and back up your worlds before moving anything.
 
 ## Build information
 
-The Android APK is built by [GitHub Actions](.github/workflows/android.yml). The workflow uses JDK 17, Android SDK 34, NDK r26d and CMake; it restores pinned runtime, renderer and engine payloads before compiling. A clean checkout alone does not include those generated assets.
+The Arclight Android APK is built by [GitHub Actions](.github/workflows/android.yml). The workflow uses JDK 17, Android SDK 34, NDK r26d and CMake; it restores pinned runtime, renderer and engine payloads before compiling. A clean checkout alone does not include those generated assets.
 
 The main workflow runs core and app tests, Android API checks and lint, then builds and verifies a signed release APK. A successful main-branch build publishes **only the APK** to GitHub Releases. Future builds require private payload-read and signing secrets, as described in [security and migration notes](SECURITY-MIGRATION.md). Release access follows repository visibility. Documentation-only commits can use `[skip ci]` when no build is needed.
 
@@ -106,13 +106,13 @@ A successful build is not a substitute for testing on a physical device. Back up
 
 ## Licence & credits
 
-CS Launcher X is made by **Craft Studio Team**. For original project material that the team has the right to license, the intended terms are [GNU GPL v3](LICENSE) with the [Craft Studio Team attribution notice](LICENSE-NOTICE.md). Distributors of covered launchers must keep the source available to their recipients under the GPL and preserve a clear in-app credit.
+Arclight Launcher is a modified build based on **CS Launcher X by Craft Studio Team**. For original project material that the team has the right to license, the intended terms are [GNU GPL v3](LICENSE) with the [Craft Studio Team attribution notice](LICENSE-NOTICE.md). Distributors of covered launchers must keep the source available to their recipients under the GPL and preserve a clear in-app credit.
 
 Third-party components retain their own licences. The inherited source, bundled SDKs and combined distribution still need a rights and licence-compatibility review before the whole project is publicly released as open source; see the [licence notice](LICENSE-NOTICE.md) and [dependency credits](docs/DEPENDENCIES_AND_LICENSES.md).
 
 ---
 
 <div align="center">
-  <strong>Craft Studio Team</strong><br>
+  <strong>Arclight Launcher</strong><br><sub>Includes work from CS Launcher X by Craft Studio Team.</sub><br>
   <sub>CS Launcher X is independent and is not affiliated with Mojang or Microsoft. Minecraft is a trademark of Mojang Synergies AB.</sub>
 </div>
