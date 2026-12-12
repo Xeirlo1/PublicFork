@@ -112,7 +112,7 @@ fun AccountsScreen(vm: LauncherViewModel, onBack: () -> Unit, onAdd: (AccountKin
                             Modifier.weight(1f)
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(if (p.reduceTransparency) Color(0xFF1A1C22) else Color(0x30000000))
+                                .background(if (p.reduceTransparency) Color(0xFF140D17) else Color(0x30000000))
                                 .border(1.dp, Color(0x1EFFFFFF), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
