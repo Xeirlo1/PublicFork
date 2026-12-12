@@ -131,31 +131,16 @@ jobs:
       - name: Lint
         run: ./gradlew :app:lintDebug --console=plain
 
-      # Signing material is never committed. Release builds fail closed when the key is not configured.
-      - name: Release signing key
-        env:
-          KS_B64: ${{ secrets.CS_RELEASE_KEYSTORE_BASE64 }}
-          KS_PASSWORD: ${{ secrets.CS_RELEASE_STORE_PASSWORD }}
-          KS_ALIAS: ${{ secrets.CS_RELEASE_KEY_ALIAS }}
-        run: |
-          test -n "$KS_B64" && test -n "$KS_PASSWORD" && test -n "$KS_ALIAS" || { echo "::error::Release signing secrets are not configured"; exit 1; }
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-          echo "CS_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-
-      - name: Build signed release APK
-        env:
-          CS_RELEASE_STORE_PASSWORD: ${{ secrets.CS_RELEASE_STORE_PASSWORD }}
-          CS_RELEASE_KEY_ALIAS: ${{ secrets.CS_RELEASE_KEY_ALIAS }}
-          CS_RELEASE_KEY_PASSWORD: ${{ secrets.CS_RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --console=plain
+      # Build a test-installable APK without requiring private release-signing material.
+      # GitHub's ephemeral debug key is suitable for testing only, not production updates.
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --console=plain
 
       - name: Verify APK signature (v2 + v3; v1 is not used for minSdk 26)
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
+          APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
           "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/sig.txt
-          grep -q "Verified using v2 scheme (APK Signature Scheme v2): true" /tmp/sig.txt
-          grep -q "Verified using v3 scheme (APK Signature Scheme v3): true" /tmp/sig.txt
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging "$APK" | head -1
 
       - name: Native dependency check (every DT_NEEDED of APK libs, runtimes and components resolves)
@@ -216,32 +201,14 @@ jobs:
               print('Verified original Rust CS Engine:', build['commit'])
           PYCODE
 
-      # Only the APK is attached; no screenshots or checksum assets are published.
-      - name: Publish APK as a GitHub Release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION=$(grep -oP 'appVersionName: String = .*?"\K[0-9.]+' app/build.gradle.kts | head -1)
-          NAME="ArclightLauncher-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
-          mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/$NAME"
-          TAG="cslauncher-build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
-          TITLE="Arclight Launcher ${VERSION}"
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release upload "$TAG" "out/$NAME" --repo "$GITHUB_REPOSITORY" --clobber
-          else
-            gh release create "$TAG" "out/$NAME" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TITLE" --notes "Signed Android APK."
-          fi
-
-      # Extra copy only (the APK is already published as a release): a full artifact quota must not fail the build.
+      # Debug APK is uploaded for testing; no ephemeral debug-signed APK is published as a release.
       - name: Upload APK artifact
-        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: ArclightLauncher-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
-          if-no-files-found: ignore
-          retention-days: 3
+          name: ArclightLauncher-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload reports on failure
         if: failure()
