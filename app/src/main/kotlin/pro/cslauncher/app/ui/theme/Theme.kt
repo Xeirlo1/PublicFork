@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Dark monochrome glass (Round 9, simple font and icons since Round 10). Smoky translucent white surfaces over a near-black field, white text in three
- * strengths, and exactly one accent (cool ice blue) for Play, primary actions, selection and progress. Danger/warning are
+ * strengths, and exactly one accent (neon pink) for Play, primary actions, selection and progress. Danger/warning are
  * used only for real problems. Pixel font (AppFont) everywhere.
  */
 @Immutable
@@ -73,8 +73,8 @@ fun CsTheme(reduceTransparency: Boolean, reduceMotion: Boolean, content: @Compos
     val p = if (reduceTransparency) DarkGlassOpaque else DarkGlass
     val scheme = darkColorScheme(
         primary = p.accent, onPrimary = p.onAccent, secondary = p.accent2, background = p.background, onBackground = p.text,
-        surface = Color(0xFF16171B), onSurface = p.text, surfaceVariant = Color(0xFF1F2025), onSurfaceVariant = p.textSecondary,
-        outline = Color(0xFF3A3C43), outlineVariant = Color(0xFF2A2B31), error = p.danger,
+        surface = Color(0xFF140D17), onSurface = p.text, surfaceVariant = Color(0xFF1A111B), onSurfaceVariant = p.textSecondary,
+        outline = Color(0xFF55304B), outlineVariant = Color(0xFF342033), error = p.danger,
     )
     // The system font is narrower than the old pixel font the sizes were tuned for; a slightly larger font scale keeps
     // small labels readable on phones without touching every call site.
