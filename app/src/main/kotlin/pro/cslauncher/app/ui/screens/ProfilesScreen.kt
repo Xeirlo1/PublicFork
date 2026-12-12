@@ -363,7 +363,7 @@ private enum class NewKind(val label: String, val logo: String, val loader: Load
     FORGE("Forge", "forge", LoaderType.FORGE),
     NEOFORGE("NeoForge", "neoforge", LoaderType.NEOFORGE),
     OPTIFINE("OptiFine", "optifine", null),
-    CSENGINE("CS Engine", "csengine", null),
+    CSENGINE("Arclight Engine", "csengine", null),
     STARLING("Starling Preview", "csengine", null),
 }
 
@@ -754,13 +754,13 @@ internal fun CreateProfileDialog(vm: LauncherViewModel, onDismiss: () -> Unit, o
                                 if (kind == NewKind.STARLING) {
                                     GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
                                         Text("Separate Starling profile", color = p.text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                        Text("Worlds, mods and settings stay separate from CS Engine. Starling is not playable yet.", color = p.textSecondary, fontSize = 10.5.sp)
+                                        Text("Worlds, mods and settings stay separate from Arclight Engine. Starling is not playable yet.", color = p.textSecondary, fontSize = 10.5.sp)
                                     }
                                 } else if (kind == NewKind.CSENGINE) {
                                     GlassCard(Modifier.fillMaxWidth(), padding = 12.dp) {
-                                        Text("CS Engine Setup", color = p.text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Arclight Engine Setup", color = p.text, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                         Spacer(Modifier.height(4.dp))
-                                        Text("Each CS Engine profile keeps its own worlds, packs, and mods, while the native engine itself is shared across profiles.", color = p.textSecondary, fontSize = 10.5.sp, lineHeight = 14.sp)
+                                        Text("Each Arclight Engine profile keeps its own worlds, packs, and mods, while the native engine itself is shared across profiles.", color = p.textSecondary, fontSize = 10.5.sp, lineHeight = 14.sp)
                                     }
                                 } else {
                                     SwitchRow("Automatic memory", "Recommended ${vm.recommendedHeapMb()} MB", memory == null) { memory = if (it) null else vm.recommendedHeapMb() }
