@@ -91,15 +91,6 @@ jobs:
           find app/src/main/assets/bundled -maxdepth 3 -type f -printf '%10s  %p\n' | sort -k2 | head -40
         shell: bash
 
-      - name: Test the CS Engine ELF export verifier
-        run: python3 -m unittest discover -s tools -p test_check_cs_engine_exports.py -v
-
-      - name: Fetch pinned Horizon/Rust CS Engine (JNI + resources verified)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: CS_ENGINE_REQUIRED=1 bash tools/fetch_cs_engine.sh
-        shell: bash
-
       - name: Set up Go for relay tests
         uses: actions/setup-go@v5
         with:
@@ -165,12 +156,9 @@ jobs:
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsglfw.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libc++_shared.so"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcs_engine.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcs_e4mc.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsrelay.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libunpack200.so"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/horizon/engine-data.zip"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "assets/horizon/BUILD.json"
 
       - name: Verify Arclight launcher identity and default textures
         run: |
@@ -186,20 +174,12 @@ jobs:
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging app/build/outputs/apk/debug/app-debug.apk > /tmp/csx-badging.txt
           grep -q "application-label:'Arclight Launcher'" /tmp/csx-badging.txt
 
-      - name: Verify restored Rust engine and absence of Starling payloads
+      - name: Verify no Horizon/Rust engine payload is bundled
         run: |
-          python3 - <<'PYCODE'
-          import json, zipfile, hashlib
-          lock = json.load(open('tools/cs_engine.lock.json'))
-          with zipfile.ZipFile('app/build/outputs/apk/debug/app-debug.apk') as apk:
-              build = json.loads(apk.read('assets/horizon/BUILD.json'))
-              assert build['commit'] == lock['commit']
-              for entry, source in [('lib/arm64-v8a/libcs_engine.so','libcs_engine-arm64-v8a.so'), ('lib/arm64-v8a/libcs_e4mc.so','libcs_e4mc-arm64-v8a.so'), ('assets/horizon/engine-data.zip','engine-data.zip')]:
-                  assert hashlib.sha256(apk.read(entry)).hexdigest() == lock['files'][source], entry
-              assert 'assets/horizon/cs-native-mods.json' in apk.namelist()
-              assert not any('starling' in n.lower() or n == 'assets/prepare-kit.zip' for n in apk.namelist())
-              print('Verified original Rust CS Engine:', build['commit'])
-          PYCODE
+          if unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -qiE 'assets/horizon/|lib/arm64-v8a/libcs_engine\.so'; then
+            echo "::error::Unexpected Horizon/Rust engine payload in APK"
+            exit 1
+          fi
 
       # Debug APK is uploaded for testing; no ephemeral debug-signed APK is published as a release.
       - name: Upload APK artifact
