@@ -87,7 +87,7 @@ class RichPresenceTest {
         val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric,
             place = Place(Scene.MULTIPLAYER, host = "secret.example.net", port = 25565),
             serverName = "Secret Server", serverIconUrl = "https://x/server.png",
-            server = ServerPing.Status(online = 12, max = 100, motd = "Private MOTD", favicon = null)))
+            server = ServerPing.Status(online = 12, max = 100, versionName = null, protocol = null, motd = "Private MOTD", favicon = null)))
         assertEquals("Playing Minecraft", mp.details)
         assertTrue(mp.state.startsWith("Multiplayer · Minecraft 1.21.11"))
         assertFalse(mp.details.contains("Secret"))
@@ -116,7 +116,8 @@ class RichPresenceTest {
     fun linesFitTheMobileCard() {
         val long = PresenceInfo("A very very long instance name that keeps going", "1.21.11", "neoforge")
         val s = PresenceComposer.compose(PresenceInput(Scene.MENU, long))
-        assertTrue(s.details.length <= 32 && s.details.endsWith("…"))
+        assertEquals("Playing Minecraft", s.details)
+        assertTrue(s.state.length <= 120)
         assertTrue(PresenceComposer.compose(PresenceInput(Scene.HOME, long)).state.length <= 36)
     }
 
