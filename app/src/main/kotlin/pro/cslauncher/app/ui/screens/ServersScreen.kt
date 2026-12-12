@@ -175,10 +175,10 @@ internal fun ServerCard(server: FeaturedServer, refresh: Int, enabled: Boolean, 
         onDispose { lifecycle.removeObserver(observer) }
     }
     val motion = !LocalReduceMotion.current && !inspection && resumed
-    Box(modifier.height(cardHeight).clip(shape).background(Color(0xFF0D1520))
+    Box(modifier.height(cardHeight).clip(shape).background(Color(0xFF100912))
         .border(1.dp, Brush.verticalGradient(listOf(server.accent.copy(alpha = .5f), Color.White.copy(alpha = .1f))), shape)) {
         if (server.hasBundledArtwork) AnimatedServerScene(server.scene, motion, Modifier.fillMaxSize(), fitArtwork = server.tallBanner)
-        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF194139), Color(0xFF102431), Color(0xFF0A1720)))))
+        else Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF241126), Color(0xFF140D17), Color(0xFF08070B)))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x7509121B), Color(0xEA09121B), Color(0xFA09121B)))))
         Column(Modifier.fillMaxSize()) {
             // Consistent banner and body alignment across both columns.
@@ -189,8 +189,8 @@ internal fun ServerCard(server: FeaturedServer, refresh: Int, enabled: Boolean, 
                 placeholder = if (server.hasBundledArtwork) painterResource(server.still) else null,
                 error = if (server.hasBundledArtwork) painterResource(server.still) else null,
                 contentDescription = "${server.name} server banner", modifier = bannerModifier, contentScale = ContentScale.Crop)
-            else if (!server.hasBundledArtwork) Box(bannerModifier.background(Color(0xFF204B3C)), contentAlignment = Alignment.Center) {
-                AppIcon("world", size = 22.dp, tint = Color(0xFF9EDFC0), contentDescription = "Server banner")
+            else if (!server.hasBundledArtwork) Box(bannerModifier.background(Color(0xFF241126)), contentAlignment = Alignment.Center) {
+                AppIcon("world", size = 22.dp, tint = Color(0xFFFF4FD8), contentDescription = "Server banner")
             }
             else if (!motion) Image(painterResource(server.still), "${server.name} server banner",
                 bannerModifier, contentScale = ContentScale.Fit)
@@ -213,9 +213,9 @@ internal fun ServerCard(server: FeaturedServer, refresh: Int, enabled: Boolean, 
                     else IconChip("world", Tint.TEAL, 34.dp)
                     Column(Modifier.weight(1f)) {
                         Text(server.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(server.address, color = Color(0xFFBDCADB), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(server.address, color = Color(0xFFD7CAD8), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    val onlineColor = when (status.online) { true -> Color(0xFF8CE5B6); false -> Color(0xFFFF9FA6); null -> Color(0xFFA8B8CB) }
+                    val onlineColor = when (status.online) { true -> Color(0xFF8CE5B6); false -> Color(0xFFFF9FA6); null -> Color(0xFFB6A8B8) }
                     Text(if (server.comingSoon) "COMING SOON" else when (status.online) { true -> "● LIVE"; false -> "● OFFLINE"; null -> if (status.checked) "UNKNOWN" else "CHECKING" },
                         color = onlineColor, fontSize = 7.sp, modifier = Modifier.background(onlineColor.copy(alpha = .1f), RoundedCornerShape(6.dp)).padding(5.dp))
                 }
@@ -227,15 +227,15 @@ internal fun ServerCard(server: FeaturedServer, refresh: Int, enabled: Boolean, 
                         Text(if (status.online == true && status.players != null) "%,d".format(java.util.Locale.US, status.players) else "—",
                             color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                         Text(if (status.online == true && status.max != null) "of %,d online".format(java.util.Locale.US, status.max) else "players online",
-                            color = Color(0xFF96A8BD), fontSize = 8.sp)
+                            color = Color(0xFFB6A8B8), fontSize = 8.sp)
                     }
                     Box(Modifier.height(34.dp).width(100.dp).clip(RoundedCornerShape(9.dp))
-                        .background(Brush.verticalGradient(if (enabled) listOf(Color(0xFFF4F8FD), Color(0xFFB9C9DA)) else listOf(Color(0xFF53646D), Color(0xFF374850))))
+                        .background(Brush.verticalGradient(if (enabled) listOf(Color(0xFFFFD8F2), Color(0xFFFF4FD8)) else listOf(Color(0xFF53646D), Color(0xFF374850))))
                         .semantics { contentDescription = if (server.comingSoon) "${server.name} coming soon" else "Play ${server.name} with selected instance" }
                         .pressable(enabled = enabled, onClick = onPlay), contentAlignment = Alignment.Center) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppIcon("play", size = 15.dp, tint = Color(0xFF101C2C))
-                            Text(if (server.comingSoon) "SOON" else "PLAY", color = Color(0xFF101C2C), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 1.sp)
+                            AppIcon("play", size = 15.dp, tint = Color(0xFF180713))
+                            Text(if (server.comingSoon) "SOON" else "PLAY", color = Color(0xFF180713), fontWeight = FontWeight.Black, fontSize = 11.sp, letterSpacing = 1.sp)
                         }
                     }
                 }
