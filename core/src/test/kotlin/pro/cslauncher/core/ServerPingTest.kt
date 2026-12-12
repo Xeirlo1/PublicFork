@@ -70,27 +70,33 @@ class ServerPingTest {
         assertEquals(12, s.online); assertEquals(50, s.max); assertEquals("Hello", s.motd)
     }
 
-    @Test fun presenceShowsPartyHeadAndAway() {
+    @Test fun presenceOmitsServerAndPartyDetails() {
         val info = PresenceInfo("Spunky", "1.21.11", "fabric", playerName = "Steve")
         val status = ServerPing.Status(37, 100, "Paper", 769, "Best Server", null)
-        val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, info, place = Place(Scene.MULTIPLAYER, host = "mc.hypixel.net", port = 25565),
-            serverName = "Hypixel", serverIconUrl = "https://x/s.png", server = status, playerHeadUrl = "https://x/head.png"))
-        assertEquals(37, mp.partySize); assertEquals(100, mp.partyMax); assertNotNull(mp.partyId)
-        assertFalse(mp.partyId!!.contains("hypixel"))
-        assertEquals("https://x/head.png", mp.smallImage); assertTrue(mp.smallText!!.startsWith("Playing as Steve"))
-        assertEquals("CS Launcher X · Hypixel · mc.hypixel.net · 37/100 online · Best Server", mp.largeText)
+        val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, info,
+            place = Place(Scene.MULTIPLAYER, host = "mc.hypixel.net", port = 25565),
+            serverName = "Hypixel", serverIconUrl = "https://x/s.png", server = status,
+            playerHeadUrl = "https://x/head.png"))
+        assertEquals("Arclight Launcher", mp.name)
+        assertEquals("Playing Minecraft", mp.details)
+        assertTrue(mp.state.startsWith("Multiplayer"))
+        assertEquals(PresenceComposer.LOGO_URL, mp.largeImage)
+        assertEquals("Arclight Launcher", mp.largeText)
+        assertNull(mp.smallImage)
+        assertTrue(mp.buttons.isEmpty())
+        assertNull(mp.partyId)
+        assertEquals(0, mp.partySize)
+        assertEquals(0, mp.partyMax)
+        assertFalse(mp.details.contains("Hypixel"))
+        assertFalse(mp.state.contains("hypixel"))
+        assertFalse(mp.largeText.contains("Best Server"))
 
-        val hidden = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, info, place = Place(Scene.MULTIPLAYER, host = "play.example.net", port = 25565), showServerAddress = false))
-        assertFalse(hidden.details.contains("example")); assertFalse(hidden.largeText.contains("example"))
-
-        val priv = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, info, place = Place(Scene.MULTIPLAYER, host = "192.168.1.2", port = 25565), server = status))
-        assertFalse(priv.largeText.contains("Best Server")); assertFalse(priv.largeText.contains("192.168"))
-
-        val sp = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, info, place = Place(Scene.SINGLEPLAYER, world = "Survival"), playerHeadUrl = "https://x/head.png", away = true))
-        assertEquals("https://x/head.png", sp.smallImage); assertEquals("Away · World: Survival", sp.state)
-        // no head yet: loader art, but the name is in the hover text
-        val noHead = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, info))
-        assertEquals(PresenceComposer.loaderIconUrl("fabric"), noHead.smallImage); assertEquals("Playing as Steve · Fabric 1.21.11", noHead.smallText)
-        assertNull(PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, info)).partyId)
+        val sp = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, info,
+            place = Place(Scene.SINGLEPLAYER, world = "Private World")))
+        assertEquals("Playing Minecraft", sp.details)
+        assertTrue(sp.state.startsWith("Singleplayer"))
+        assertFalse(sp.state.contains("Private World"))
+        assertNull(sp.partyId)
+        assertTrue(sp.buttons.isEmpty())
     }
 }
