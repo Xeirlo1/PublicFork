@@ -37,9 +37,9 @@ fun ManagerScreen(vm: LauncherViewModel, open: (ContentSection) -> Unit, browse:
     val profile = ui.selected
     val categories = remember {
         listOf(
-            LibraryCategory(ContentSection.MODS, "pickaxe", "01", "Your installed mods", Color(0xFF75DCAB)),
-            LibraryCategory(ContentSection.RESOURCE_PACKS, "painting", "02", "Textures, sounds & visuals", Color(0xFF79BEFF)),
-            LibraryCategory(ContentSection.SHADERS, "sun", "03", "Lighting & visual effects", Color(0xFFF4C17B))
+            LibraryCategory(ContentSection.MODS, "pickaxe", "01", "Your installed mods", Color(0xFFFF4FD8)),
+            LibraryCategory(ContentSection.RESOURCE_PACKS, "painting", "02", "Textures, sounds & visuals", Color(0xFFFF4FD8)),
+            LibraryCategory(ContentSection.SHADERS, "sun", "03", "Lighting & visual effects", Color(0xFFFF4FD8))
         )
     }
     val counts by produceState<Map<ContentSection, Int>>(emptyMap(), profile?.id, profile?.gameDirMode) {
