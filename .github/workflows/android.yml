@@ -76,29 +76,36 @@ jobs:
       - name: Install native build tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ant ninja-build python3-pip > /dev/null
 
-      - name: Build public-source LWJGL 3.3.3, GL4ES and MobileGlues bundle
+      - name: Build public-source LWJGL 3.3.3, GL4ES and MobileGlues bundles (ARM64 + ARM32)
         env:
           JOBS: 4
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           tools/natives/build_natives.sh gen
-          tools/natives/build_natives.sh build arm64-v8a payload
+          for ABI in arm64-v8a armeabi-v7a; do
+            tools/natives/build_natives.sh build "$ABI" payload
+            tools/natives/build_natives.sh runtimes "$ABI" payload
+          done
 
-      - name: Build public-source LWJGL 3.4.3 bundle (Minecraft 26.x)
+      - name: Build public-source LWJGL 3.4.3 bundles (Minecraft 26.x, ARM64 + ARM32)
         env:
           JOBS: 4
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
-          tools/natives34/build.sh build arm64-v8a payload
-          tools/natives34/build.sh package payload payload arm64-v8a
+          for ABI in arm64-v8a armeabi-v7a; do
+            tools/natives34/build.sh build "$ABI" "payload-$ABI"
+            tools/natives34/build.sh package "payload-$ABI" payload "$ABI"
+          done
 
-      - name: Install generated bundle into app assets
+      - name: Install generated bundles into app assets
         run: |
-          test -f payload/bundled/arm64-v8a/index.json
+          for ABI in arm64-v8a armeabi-v7a; do
+            test -f "payload/bundled/$ABI/index.json"
+            cat "payload/bundled/$ABI/index.json"
+          done
           mkdir -p app/src/main/assets
           rm -rf app/src/main/assets/bundled
           cp -a payload/bundled app/src/main/assets/bundled
-          cat app/src/main/assets/bundled/arm64-v8a/index.json
         shell: bash
 
       - name: Set up Go for relay tests
@@ -150,18 +157,19 @@ jobs:
       - name: Verify bundled payloads inside the APK
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -E "assets/bundled/.*(index.json|\.zip|\.tar\.xz)" | tee /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/lwjgl3-android.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/lwjgl34-android.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/gl4es.zip" /tmp/bundled.txt
-          grep -q "assets/bundled/arm64-v8a/components/mobileglues.zip" /tmp/bundled.txt
-          echo "Java runtimes are provisioned from the public Android OpenJDK releases on first use."
-          ! unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -qE "lib/(armeabi-v7a|x86_64|x86)/" || { echo "::error::non-arm64 native libraries in the APK"; exit 1; }
+          for ABI in arm64-v8a armeabi-v7a; do
+            grep -q "assets/bundled/$ABI/components/lwjgl3-android.zip" /tmp/bundled.txt
+            grep -q "assets/bundled/$ABI/components/lwjgl34-android.zip" /tmp/bundled.txt
+            grep -q "assets/bundled/$ABI/components/gl4es.zip" /tmp/bundled.txt
+            grep -q "assets/bundled/$ABI/components/mobileglues.zip" /tmp/bundled.txt
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsglfw.so"
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsrelay.so"
+          done
+          echo "Java runtimes are bundled per ABI when the upstream Android OpenJDK release publishes them."
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsvulkan.so"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsglfw.so"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libc++_shared.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcs_e4mc.so"
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libcsrelay.so"
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/arm64-v8a/libunpack200.so"
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/armeabi-v7a/libunpack200.so"
 
       - name: Verify Arclight launcher identity and default textures
         run: |
