@@ -133,6 +133,23 @@ build_lwjgl() {
   endlog
 }
 
+
+# ------------------------------------------------------------------------------------------------ Vulkan Memory Allocator (LWJGL VMA JNI)
+build_vma() {
+  log "LWJGL VMA natives ($ABI)"
+  local L="$WORK/lwjgl3/modules/lwjgl" OUT="$STAGE/lib"
+  local JNI_INC; JNI_INC="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include"
+  local common=(-std=c++17 -O2 -fPIC -fvisibility=hidden -pthread -DNDEBUG -DLWJGL_LINUX "-DLWJGL_$LARCH" -D_GNU_SOURCE
+                -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -I"$L/vma/src/main/c")
+  mkdir -p "$B/o-vma"
+  "$CXX" "${common[@]}" -c "$L/vma/src/generated/c/org_lwjgl_util_vma_LibVma.cpp" -o "$B/o-vma/LibVma.o"
+  "$CXX" "${common[@]}" -c "$L/vma/src/generated/c/org_lwjgl_util_vma_Vma.cpp" -o "$B/o-vma/Vma.o"
+  "$CXX" -shared -o "$OUT/liblwjgl_vma.so" "$B/o-vma/LibVma.o" "$B/o-vma/Vma.o" \
+    -Wl,--no-undefined -Wl,--version-script,"$WORK/lwjgl3/config/linux/version.script" -Wl,-z,noexecstack -ldl -lm -llog
+  "$STRIP" --strip-unneeded "$OUT/liblwjgl_vma.so"
+  endlog
+}
+
 # ------------------------------------------------------------------------------------------------ FreeType / OpenAL Soft
 build_freetype() {
   log "FreeType $FREETYPE_TAG ($ABI)"
@@ -235,7 +252,7 @@ package() { # stageDir assetsDir abi
 case "${1:-}" in
   build)
     OUT="$(abs_out "${3:?stage output dir}")"; setup_abi "${2:?abi}"; STAGE="$OUT/lwjgl34"; mkdir -p "$STAGE/lib"
-    build_libffi; build_lwjgl; build_freetype; build_openal; build_spvc; build_shaderc; fetch_jars
+    build_libffi; build_lwjgl; build_vma; build_freetype; build_openal; build_spvc; build_shaderc; fetch_jars
     verify "$OUT"
     ls -la "$STAGE/lib" "$STAGE/jars" ;;
   verify) verify "$(abs_out "${2:?stage dir}")" ;;
