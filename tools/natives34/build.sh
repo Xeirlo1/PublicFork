@@ -31,6 +31,7 @@ FREETYPE_TAG=VER-2-14-3
 OPENAL_VERSION=1.24.3
 SHADERC_TAG=v2026.2
 SPIRV_CROSS_TAG=vulkan-sdk-1.4.341.0
+VULKAN_HEADERS_TAG=v1.4.360
 COMPONENT_REV=2
 JAR_MODULES="lwjgl lwjgl-glfw lwjgl-opengl lwjgl-openal lwjgl-stb lwjgl-tinyfd lwjgl-jemalloc lwjgl-freetype lwjgl-sdl lwjgl-shaderc lwjgl-spvc lwjgl-vma lwjgl-vulkan"
 
@@ -107,7 +108,7 @@ build_lwjgl() {
   local L="$WORK/lwjgl3/modules/lwjgl" OUT="$STAGE/lib"; mkdir -p "$OUT"
   local JNI_INC; JNI_INC="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include"
   local common=(-std=gnu11 -O2 -fPIC -fvisibility=hidden -pthread -DNDEBUG -DLWJGL_LINUX "-DLWJGL_$LARCH" -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0
-                -D_GNU_SOURCE -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -Wno-unused-command-line-argument)
+                -D_GNU_SOURCE -I"$VK_HEADERS" -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -Wno-unused-command-line-argument)
   local vs="$WORK/lwjgl3/config/linux/version.script"
 
   # core: as upstream's Linux build, minus io_uring (kernel/libc features Android apps cannot rely on)
@@ -138,6 +139,11 @@ build_lwjgl() {
 build_vma() {
   log "LWJGL VMA natives ($ABI)"
   local L="$WORK/lwjgl3/modules/lwjgl" OUT="$STAGE/lib"
+  # NDK r26 ships Vulkan headers predating VK_KHR_maintenance5. LWJGL 3.4.3\x27s bundled VMA
+  # uses VkBufferUsageFlags2CreateInfoKHR, so compile against a pinned Khronos header release.
+  git_at https://github.com/KhronosGroup/Vulkan-Headers.git "$VULKAN_HEADERS_TAG" "$WORK/vulkan-headers"
+  local VK_HEADERS="$WORK/vulkan-headers/include"
+  test -f "$VK_HEADERS/vulkan/vulkan.h"
   local JNI_INC; JNI_INC="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include"
   local common=(-std=c++17 -O2 -fPIC -fvisibility=hidden -pthread -DNDEBUG -DLWJGL_LINUX "-DLWJGL_$LARCH" -D_GNU_SOURCE
                 -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -I"$L/vma/src/main/c")
