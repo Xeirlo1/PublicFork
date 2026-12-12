@@ -13,7 +13,7 @@ import java.io.File
 import java.io.IOException
 
 /**
- * The CS Engine on this device: where it lives, whether this build bundles it, and whether its shared resources are
+ * The Arclight Engine on this device: where it lives, whether this build bundles it, and whether its shared resources are
  * installed. Used by the launcher process and the engine process (`:horizon`); all state is in files so both agree.
  *
  * Layout (internal storage, like CS Launcher Plus):
@@ -21,7 +21,7 @@ import java.io.IOException
  *    and the shared resources in `.local/horizon-client/26.3/` (~500 MB, downloaded by the engine itself).
  *  * `<cacheDir>/horizon/` engine cache.
  *  * `<filesDir>/cs-engine-install.json` install progress (written by [CsEngineInstallService]).
- * Each CS Engine profile plays in its own instance folder (worlds, packs, `horizon-mods/`).
+ * Each Arclight Engine profile plays in its own instance folder (worlds, packs, `horizon-mods/`).
  */
 object CsEngine {
     private const val ASSET_DIR = "horizon"
@@ -42,11 +42,11 @@ object CsEngine {
     fun isSupported(ctx: Context): Boolean =
         Build.VERSION.SDK_INT >= CsEngineSpec.MIN_SDK && Build.SUPPORTED_64_BIT_ABIS.contains(CsEngineSpec.ABI) && isBundled(ctx)
 
-    /** Why the CS Engine cannot be used here (null = it can). */
+    /** Why the Arclight Engine cannot be used here (null = it can). */
     fun unsupportedReason(ctx: Context): String? = when {
-        !isBundled(ctx) -> "This build of CS Launcher X was made without the CS Engine."
-        Build.VERSION.SDK_INT < CsEngineSpec.MIN_SDK -> "The CS Engine needs Android 9 or newer."
-        !Build.SUPPORTED_64_BIT_ABIS.contains(CsEngineSpec.ABI) -> "The CS Engine needs a 64-bit ARM (arm64-v8a) device."
+        !isBundled(ctx) -> "This build of Arclight Launcher was made without the Arclight Engine."
+        Build.VERSION.SDK_INT < CsEngineSpec.MIN_SDK -> "The Arclight Engine needs Android 9 or newer."
+        !Build.SUPPORTED_64_BIT_ABIS.contains(CsEngineSpec.ABI) -> "The Arclight Engine needs a 64-bit ARM (arm64-v8a) device."
         else -> null
     }
 
