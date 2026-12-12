@@ -268,6 +268,12 @@ runtimes() { # abi out
     echo "$sha  $WORK/$name" | sha256sum -c --quiet - || { rm -f "$WORK/$name"; echo "checksum mismatch for $name"; exit 3; }
     local ver; ver="$(tar xJOf "$WORK/$name" ./release 2>/dev/null | sed -n 's/^JAVA_VERSION="\(.*\)"/\1/p')"
     cp "$WORK/$name" "$out/runtimes/jre$major.tar.xz"
+    if [ "$ABI" = "armeabi-v7a" ]; then
+      # The upstream ARM32 Java 25 archive currently carries an AArch64 copy of
+      # libawt_xawt.so, its unused desktop X11 backend. Keep Android headless AWT
+      # and reject any other unexpected non-ARM32 ELF before packaging.
+      python3 "$HERE/prepare_android_runtime.py" "$out/runtimes/jre$major.tar.xz" "$ABI"
+    fi
     python3 "$HERE/make_component.py" --abi "$ABI" --out "$out" --runtime "jre$major|$major|${ver:-$major}|runtimes/jre$major.tar.xz|AngelAuraMC/angelauramc-openjdk-build download_jre$major"
     endlog
   done
