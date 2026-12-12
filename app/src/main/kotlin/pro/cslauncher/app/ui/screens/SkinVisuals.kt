@@ -210,15 +210,15 @@ fun OfflineSkinPage(vm: LauncherViewModel, account: Account, onBack: () -> Unit)
         }
     }
     val preview: @Composable (Modifier) -> Unit = { modifier ->
-        Column(modifier.background(Brush.verticalGradient(listOf(Color(0xFF20232E), Color(0xFF090B10))), RoundedCornerShape(24.dp))
-            .border(1.dp, Color(0xFF373D4C), RoundedCornerShape(24.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier.background(Brush.verticalGradient(listOf(Color(0xFF1A111B), Color(0xFF08070B))), RoundedCornerShape(24.dp))
+            .border(1.dp, Color(0xFF4A2340), RoundedCornerShape(24.dp)).padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("LIVE PREVIEW", color = Color(0xFFB8C9F0), fontSize = 9.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
+                    Text("LIVE PREVIEW", color = Color(0xFFFFD8F2), fontSize = 9.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                     Text(account.username, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(if (customSkin) "CUSTOM" else "CS ORIGINAL", color = Color.White, fontSize = 8.sp,
-                    modifier = Modifier.background(Color(0xFF353C50), RoundedCornerShape(6.dp)).padding(7.dp))
+                    modifier = Modifier.background(Color(0xFF3A1830), RoundedCornerShape(6.dp)).padding(7.dp))
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (back) SkinBody2D(skin, slim, cape, back = true, modifier = Modifier.fillMaxSize().padding(18.dp))
@@ -228,7 +228,7 @@ fun OfflineSkinPage(vm: LauncherViewModel, account: Account, onBack: () -> Unit)
                 GlassButton("3D view", { back = false }, style = if (!back) GlassStyle.PRIMARY else GlassStyle.GLASS, height = 32.dp, fontSize = 10.sp)
                 GlassButton("Back & cape", { back = true }, style = if (back) GlassStyle.PRIMARY else GlassStyle.GLASS, height = 32.dp, fontSize = 10.sp)
             }
-            Text(if (back) "Cape view · pixel-perfect textures" else "Drag to rotate · your look, every angle", color = Color(0xFF9CA6BC), fontSize = 9.sp, modifier = Modifier.padding(top = 10.dp))
+            Text(if (back) "Cape view · pixel-perfect textures" else "Drag to rotate · your look, every angle", color = Color(0xFFB6A8B8), fontSize = 9.sp, modifier = Modifier.padding(top = 10.dp))
         }
     }
     val controls: @Composable () -> Unit = {
@@ -283,7 +283,7 @@ fun OfflineSkinPage(vm: LauncherViewModel, account: Account, onBack: () -> Unit)
         if (busy) GlassProgress(null, Modifier.padding(top = 10.dp).fillMaxWidth())
         note?.let {
             Text(it, color = p.text, fontSize = 11.sp, lineHeight = 15.sp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)
-                .background(Color(0x183D7EFF), RoundedCornerShape(10.dp)).padding(12.dp))
+                .background(Color(0x18FF4FD8), RoundedCornerShape(10.dp)).padding(12.dp))
         }
         Text("YOUR LOOK, IN GAME", color = p.textMuted, fontSize = 9.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp, bottom = 5.dp))
         Text("For offline accounts: visible in single-player and LAN through the local skin server. Visibility to other players depends on the server. Official account skins and cape ownership are unchanged.",
