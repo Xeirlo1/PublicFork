@@ -145,7 +145,7 @@ build_lwjgl() {
 build_freetype() {
   log "FreeType $FREETYPE_TAG ($ABI)"
   [ -d "$WORK/freetype" ] || git clone -q --depth 1 --branch "$FREETYPE_TAG" https://github.com/freetype/freetype.git "$WORK/freetype"
-  cmake -S "$WORK/freetype" -B "$B/freetype" "${CMAKE_ANDROID[@]}" -DBUILD_SHARED_LIBS=ON \
+  cmake -S "$WORK/freetype" -B "$B/freetype" "${CMAKE_ANDROID[@]}" -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_SHARED_LIBS=ON \
     -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON >/dev/null
   cmake --build "$B/freetype" -j"$JOBS" >/dev/null
   cp -L "$(ls "$B"/freetype/libfreetype.so* | head -1)" "$STAGE/lwjgl/lib/libfreetype.so"
