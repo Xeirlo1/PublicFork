@@ -160,6 +160,7 @@ object GameBrandingManager {
         } else {
             packEntries.remove(PACK_ENTRY)
             packEntries.remove("file/CS-Dynamic-Branding") // legacy cleanup
+            packEntries.remove("file/CS Launcher Plus") // migrate the previous branded pack
         }
 
         val newPacksLine = "resourcePacks:" + packEntries.joinToString(prefix = "[", postfix = "]", separator = ",") { "\"$it\"" }
