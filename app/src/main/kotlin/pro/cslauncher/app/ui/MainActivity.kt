@@ -341,7 +341,7 @@ fun LauncherApp(vm: LauncherViewModel, animatedBackground: Boolean = true, initi
         if (overlay == null) {
             Column(Modifier.align(Alignment.CenterStart).windowInsetsPadding(insets)
                 .fillMaxHeight().width(60.dp).padding(start = 4.dp, end = 4.dp, top = 5.dp, bottom = 7.dp)
-                .background(Color(0x3B181A22), RoundedCornerShape(16.dp)).border(1.dp, Color(0x30FFFFFF), RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 4.dp),
+                .background(Color(0x3B140D17), RoundedCornerShape(16.dp)).border(1.dp, Color(0x30FFFFFF), RoundedCornerShape(16.dp)).padding(horizontal = 4.dp, vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(pro.cslauncher.app.R.drawable.cs_logo),
                     contentDescription = "CS Launcher X", modifier = Modifier.size(36.dp).clip(RoundedCornerShape(7.dp)))
@@ -353,7 +353,7 @@ fun LauncherApp(vm: LauncherViewModel, animatedBackground: Boolean = true, initi
                         val color by androidx.compose.animation.animateColorAsState(if (selected) LocalPalette.current.accent else LocalPalette.current.textSecondary,
                             if (reduce) snap() else tween(180), label = "railColor")
                         Box(Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) Color(0x40B7D7F2) else Color.Transparent)
+                            .background(if (selected) Color(0x40FF4FD8) else Color.Transparent)
                             .semantics { contentDescription = t.label; this.selected = selected }
                             .pressable(role = Role.Tab) { overlay = null; tab = t; if (t != Tab.FRIENDS) friendsChat = null }, contentAlignment = Alignment.Center) {
                             if (selected) Box(Modifier.align(Alignment.CenterStart).width(3.dp).height(27.dp).background(LocalPalette.current.accent, RoundedCornerShape(4.dp)))
@@ -388,7 +388,7 @@ fun LauncherApp(vm: LauncherViewModel, animatedBackground: Boolean = true, initi
                 // Compact Partners icon between downloads and the player account.
                 val partnersSelected = tab == Tab.PARTNERS
                 Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp))
-                    .background(if (partnersSelected) Color(0x40B7D7F2) else Color(0x33181A22))
+                    .background(if (partnersSelected) Color(0x40FF4FD8) else Color(0x33100912))
                     .border(1.dp, if (partnersSelected) LocalPalette.current.accent.copy(alpha = .6f) else Color(0x30FFFFFF), RoundedCornerShape(12.dp))
                     .semantics { contentDescription = "Partners"; this.selected = partnersSelected }
                     .pressable(role = Role.Tab) { overlay = null; downloadsOpen = false; friendsChat = null; tab = Tab.PARTNERS },
