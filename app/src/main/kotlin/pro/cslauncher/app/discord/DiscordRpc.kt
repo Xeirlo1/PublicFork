@@ -18,8 +18,8 @@ import java.util.concurrent.TimeUnit
  * launcher calls [shutdown] before the game process takes over.
  */
 object DiscordRpc {
-    /** The "CS Launcher X" application in the Discord Developer Portal (public ID, not a secret). */
-    const val APPLICATION_ID = 1563136590275153960L
+    /** Arclight Launcher Discord Developer Portal application ID (public identifier). */
+    const val APPLICATION_ID = 1581345049021648978L
     const val DISCORD_PACKAGE = "com.discord"
 
     val libraryLoaded: Boolean by lazy {
