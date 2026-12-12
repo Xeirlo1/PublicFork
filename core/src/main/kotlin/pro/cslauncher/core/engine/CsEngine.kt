@@ -18,7 +18,7 @@ object CsEngineSpec {
     const val ENGINE_ID = "horizon"
     const val MINECRAFT_VERSION = "26.3"
     const val VERSION_ID = "horizon-$MINECRAFT_VERSION"
-    const val DISPLAY_NAME = "CS Engine"
+    const val DISPLAY_NAME = "Arclight Engine"
     const val ICON_KEY = "csengine"
     /** Android 9+: the engine library is built for API 28 and 64-bit ARM. */
     const val MIN_SDK = 28
