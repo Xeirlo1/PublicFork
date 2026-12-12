@@ -130,49 +130,7 @@ fun HomeScreen(
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)) {
         val wingWidth = if (maxWidth >= 720.dp) 175.dp else 145.dp
 
-        // ==================== 1. UNBOXED 3D HERO CHARACTER (CENTER) ====================
-        val modelHeight = maxHeight * 0.68f
-        val modelWidth = minOf(maxWidth * 0.44f, 225.dp)
-        val cameraPitch = 0.20f + tilt.y * 0.05f
-
-        Box(
-            Modifier.align(Alignment.Center)
-                .offset(y = (-22).dp)
-                .size(width = modelWidth, height = modelHeight),
-            contentAlignment = Alignment.Center
-        ) {
-            // Realistic soft grounded contact shadow under character feet
-            Box(
-                Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.72f)
-                    .height(26.dp)
-                    .drawBehind {
-                        drawOval(
-                            Brush.radialGradient(
-                                listOf(Color(0x99000000), Color(0x33000000), Color.Transparent),
-                                center = Offset(size.width / 2f, size.height / 2f),
-                                radius = size.width * 0.5f
-                            )
-                        )
-                    }
-            )
-
-            // The 3D Character Model (Unboxed, freely standing, drag to rotate, tap for emote wheel)
-            key(emote, playTrigger) {
-                SkinModel3D(
-                    skin,
-                    slim,
-                    Modifier.fillMaxSize().pressable { MinecraftSound.playOpen(); showPlayerOptions = true },
-                    emote = emote,
-                    cape = cape,
-                    tilt = tilt,
-                    pitch = cameraPitch,
-                    launchingAura = isLaunching && !reduceMotion,
-                    downloadingActive = isDownloading && !reduceMotion,
-                    downloadFraction = job?.fraction
-                )
-            }
-        }
+        // The center is intentionally left empty so the wallpaper remains visible.
 
         // ==================== 2. LEFT WING: FLOATING GAMING HUB ====================
         Column(
