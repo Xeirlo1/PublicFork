@@ -818,19 +818,15 @@ fun WorldHostView(inGame: Boolean, toast: (String) -> Unit) {
                 GlassButton("Not now", { cloudDialog = null })
                 GlassButton("Upgrade to Pro", { cloudDialog = "pro" }, style = GlassStyle.PRIMARY)
             }) {
-            Text("24/7 hosting is not available yet. Usage will be limited; for Pro access information, continue to Discord.",
+            Text("24/7 hosting is not available yet. Usage will be limited; Pro access information will be announced when hosting is available.",
                 color = p.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
         }
         "pro" -> GlassDialog(onDismiss = { cloudDialog = null }, title = "Upgrade to Pro", icon = "group", tint = Tint.INDIGO,
             buttons = {
                 GlassButton("Back", { cloudDialog = "info" })
-                GlassButton("Join Discord", {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PresenceComposer.DISCORD_INVITE_URL)))
-                    }.onFailure { toast("Could not open Discord") }
-                }, style = GlassStyle.PRIMARY, icon = "group")
+                GlassButton("Got it", { cloudDialog = null }, style = GlassStyle.PRIMARY)
             }) {
-            Text("Join our Discord to ask about Pro access. 24/7 hosting is not available yet; no purchase or activation happens here.",
+            Text("Pro access information is not available yet. 24/7 hosting is not available yet; no purchase or activation happens here.",
                 color = p.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
         }
     }
