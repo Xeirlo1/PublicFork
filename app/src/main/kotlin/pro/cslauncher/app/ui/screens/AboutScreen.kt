@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.sp
 import pro.cslauncher.app.ui.LauncherViewModel
 import pro.cslauncher.app.ui.theme.*
 
-/** One credited project: who made it, its licence, what CS Launcher X uses it for, and where to read more. */
+/** Third-party and upstream credits retained by the Arclight Launcher build. */
 private data class Credit(val name: String, val by: String, val licence: String, val use: String, val url: String? = null, val licenceAsset: String? = null)
 
 private data class CreditGroup(val title: String, val icon: String, val items: List<Credit>)
@@ -118,12 +118,12 @@ fun AboutScreen(vm: LauncherViewModel, onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconChip("bolt", Tint.MINT, 54.dp); Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("CRAFT STUDIO", color = p.accent, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 1.5.sp)
-                                Text("CS Launcher X", color = p.text, fontWeight = FontWeight.Black, fontSize = 22.sp)
+                                Text("ARCLIGHT", color = p.accent, fontWeight = FontWeight.Bold, fontSize = 9.sp, letterSpacing = 2.sp)
+                                Text("Arclight Launcher", color = p.text, fontWeight = FontWeight.Black, fontSize = 22.sp)
                                 Text("Your worlds. Your way.", color = p.textSecondary, fontSize = 11.sp)
                             }
                         }
-                        Text("An independent Minecraft: Java Edition launcher for Android, made by Craft Studio.",
+                        Text("A customized Minecraft: Java Edition launcher for Android. Includes work from CS Launcher X by Craft Studio Team.",
                             color = p.textSecondary, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 12.dp))
                     }
                     if (wide) {
@@ -164,7 +164,7 @@ private fun AboutCommunity(modifier: Modifier = Modifier, browse: (String) -> Un
             IconChip("group", Tint.INDIGO, 36.dp); Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("Join the community", color = p.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                Text("Updates, support and more from Craft Studio.", color = p.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
+                Text("Community updates and support from the original project team.", color = p.textSecondary, fontSize = 10.sp, lineHeight = 14.sp)
             }
         }
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
