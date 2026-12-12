@@ -378,11 +378,11 @@ private fun styleOf(style: GlassStyle, shape: Shape): Pair<Modifier, Color> {
     val p = LocalPalette.current
     return when (style) {
         GlassStyle.PRIMARY, GlassStyle.SUCCESS -> Modifier.background(
-            if (p.reduceTransparency) Brush.verticalGradient(listOf(Color(0xFF2A3A4C), Color(0xFF1B2939)))
+            if (p.reduceTransparency) Brush.verticalGradient(listOf(Color(0xFF32152D), Color(0xFF1D101B)))
             else Brush.verticalGradient(listOf(p.accent.copy(alpha = .28f), p.accent.copy(alpha = .14f), p.accent2.copy(alpha = .12f))), shape)
             .border(1.dp, Brush.verticalGradient(listOf(p.accent.copy(alpha = .7f), p.accent.copy(alpha = .2f))), shape) to p.text
         GlassStyle.DANGER -> Modifier.background(if (p.reduceTransparency) p.danger.copy(alpha = 0.14f).compositeOver(p.glass) else p.danger.copy(alpha = 0.20f), shape).border(1.dp, p.danger.copy(alpha = 0.45f), shape) to p.danger
-        GlassStyle.SELECTED -> Modifier.background(if (p.reduceTransparency) Color(0xFF243548) else Color(0x44B7D7F2), shape).border(1.dp, p.accent.copy(alpha = 0.70f), shape) to p.text
+        GlassStyle.SELECTED -> Modifier.background(if (p.reduceTransparency) Color(0xFF32152D) else Color(0x44FF4FD8), shape).border(1.dp, p.accent.copy(alpha = 0.70f), shape) to p.text
         GlassStyle.GLASS -> Modifier.glass(shape, fill = if (p.reduceTransparency) p.glass else Color(0x22FFFFFF)) to p.text
     }
 }
@@ -585,7 +585,7 @@ fun GlassSlider(value: Float, onChange: (Float) -> Unit, range: ClosedFloatingPo
         val track = CornerRadius(th / 2)
         drawRoundRect(Color(0x26FFFFFF), Offset(0f, cy - th / 2), Size(size.width, th), track)
         if (cx > th / 2) drawRoundRect(
-            Brush.horizontalGradient(listOf(p.accent2, p.accent, Color(0xFFB9F7D4)), 0f, size.width.coerceAtLeast(1f)),
+            Brush.horizontalGradient(listOf(p.accent2, p.accent, Color(0xFFFFB5EE)), 0f, size.width.coerceAtLeast(1f)),
             Offset(0f, cy - th / 2), Size(cx, th), track)
         // Stop marks at every selectable value: small dots that light up once the fill passes them.
         if (steps in 1..12) for (i in 0..steps + 1) {
