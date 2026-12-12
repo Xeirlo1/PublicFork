@@ -153,14 +153,15 @@ object GameBrandingManager {
         val currentPacksRaw = if (packsIndex >= 0) lines[packsIndex].substringAfter("resourcePacks:").trim() else "[]"
         val packEntries = parseJsonList(currentPacksRaw)
 
+        // Remove previous branded pack entries before enabling the Arclight pack or restoring vanilla.
+        packEntries.remove("file/CS-Dynamic-Branding") // legacy cleanup
+        packEntries.remove("file/CS Launcher Plus") // migrate the previous branded pack
         if (enablePack) {
             if (!packEntries.contains(PACK_ENTRY)) {
                 packEntries.add(PACK_ENTRY)
             }
         } else {
             packEntries.remove(PACK_ENTRY)
-            packEntries.remove("file/CS-Dynamic-Branding") // legacy cleanup
-            packEntries.remove("file/CS Launcher Plus") // migrate the previous branded pack
         }
 
         val newPacksLine = "resourcePacks:" + packEntries.joinToString(prefix = "[", postfix = "]", separator = ",") { "\"$it\"" }
