@@ -14,11 +14,11 @@ import kotlin.test.*
 class RichPresenceTest {
     private val fabric = PresenceInfo("Spunky Optimized", "1.21.11", "fabric")
 
-    @Test fun csLauncherXBrandIsPresentInEveryRpcScene() {
+    @Test fun arclightBrandIsPresentInEveryRpcScene() {
         for (scene in Scene.entries) {
             val spec = PresenceComposer.compose(PresenceInput(scene, null))
-            assertEquals("CS Launcher X", spec.name)
-            assertTrue(spec.largeText.startsWith("CS Launcher X"), scene.name)
+            assertEquals("Arclight Launcher", spec.name)
+            assertTrue(spec.largeText == "Arclight Launcher", scene.name)
         }
     }
 
@@ -62,43 +62,54 @@ class RichPresenceTest {
     }
 
     @Test
-    fun composesLikeTheDesign() {
+    fun composesArclightPresenceWithoutServerDetailsOrButtons() {
         val home = PresenceComposer.compose(PresenceInput(Scene.HOME, fabric, startEpochSec = 10))
-        assertEquals("CS Launcher X", home.name)
-        assertEquals("Home screen", home.details); assertEquals("Profile: Spunky Optimized", home.state)
-        assertEquals(PresenceComposer.LOGO_URL, home.largeImage); assertNull(home.smallImage)
+        assertEquals("Arclight Launcher", home.name)
+        assertEquals("Launcher open", home.details)
+        assertEquals("Browsing profiles", home.state)
+        assertEquals(PresenceComposer.LOGO_URL, home.largeImage)
+        assertNull(home.smallImage)
         assertEquals(PresenceComposer.DISPLAY_NAME, home.statusDisplayType)
-        assertEquals("Picking a profile", PresenceComposer.compose(PresenceInput(Scene.HOME, null)).state)
 
         val launching = PresenceComposer.compose(PresenceInput(Scene.LAUNCHING, fabric, mods = 42))
-        assertEquals("Launching Spunky Optimized", launching.details)
-        assertEquals("1.21.11 · Fabric · 42 mods", launching.state)
-        assertEquals("CS Launcher X · Spunky Optimized · Minecraft 1.21.11 · Fabric · 42 mods", launching.largeText)
-        assertEquals(PresenceComposer.loaderIconUrl("fabric"), launching.largeImage)
-        assertEquals(PresenceComposer.LOGO_URL, launching.smallImage)
-        assertEquals(PresenceComposer.DISPLAY_DETAILS, launching.statusDisplayType)
+        assertEquals("Launching Minecraft", launching.details)
+        assertEquals("Minecraft 1.21.11 · Fabric · 42 mods", launching.state)
 
-        val sp = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, fabric, place = Place(Scene.SINGLEPLAYER, world = "Survival"), profileIconUrl = "https://x/p.png"))
-        assertEquals("Spunky Optimized", sp.details); assertEquals("World: Survival", sp.state)
-        assertEquals("https://x/p.png", sp.largeImage); assertEquals(PresenceComposer.loaderIconUrl("fabric"), sp.smallImage)
-        assertEquals("Fabric 1.21.11", sp.smallText)
-        assertEquals("Singleplayer world", PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, fabric)).state)
+        val loading = PresenceComposer.compose(PresenceInput(Scene.LOADING, fabric))
+        assertEquals("Playing Minecraft", loading.details)
+        assertTrue(loading.state.startsWith("Starting · Minecraft 1.21.11"))
 
-        val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric, place = Place(Scene.MULTIPLAYER, host = "mc.hypixel.net", port = 25565),
-            serverName = "Hypixel", serverIconUrl = "https://x/s.png", profileIconUrl = "https://x/p.png"))
-        assertEquals("Hypixel", mp.details); assertEquals("Multiplayer · Spunky Optimized", mp.state)
-        assertEquals("https://x/s.png", mp.largeImage); assertEquals("CS Launcher X · Hypixel · mc.hypixel.net", mp.largeText); assertEquals("https://x/p.png", mp.smallImage)
+        val sp = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, fabric, place = Place(Scene.SINGLEPLAYER, world = "Private World")))
+        assertEquals("Playing Minecraft", sp.details)
+        assertTrue(sp.state.startsWith("Singleplayer · Minecraft 1.21.11"))
+        assertFalse(sp.state.contains("Private World"))
 
-        val priv = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric, place = Place(Scene.MULTIPLAYER, host = "192.168.1.20", port = 25565)))
-        assertEquals("Private server", priv.details)
-        assertFalse(priv.largeText.contains("192.168"))
-        val unsaved = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric, place = Place(Scene.MULTIPLAYER, host = "play.example.net", port = 25565)))
-        assertEquals("play.example.net", unsaved.details)
+        val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric,
+            place = Place(Scene.MULTIPLAYER, host = "secret.example.net", port = 25565),
+            serverName = "Secret Server", serverIconUrl = "https://x/server.png",
+            server = ServerPing.Status(online = 12, max = 100, motd = "Private MOTD", favicon = null)))
+        assertEquals("Playing Minecraft", mp.details)
+        assertTrue(mp.state.startsWith("Multiplayer · Minecraft 1.21.11"))
+        assertFalse(mp.details.contains("Secret"))
+        assertFalse(mp.state.contains("secret.example.net"))
+        assertFalse(mp.largeText.contains("secret.example.net"))
+        assertFalse(mp.largeText.contains("Secret"))
+        assertNull(mp.partyId)
+        assertEquals(emptyList(), mp.buttons)
+        assertEquals(PresenceComposer.LOGO_URL, mp.largeImage)
+        assertNull(mp.largeUrl)
 
-        assertEquals(listOf("https://discord.gg/GRR4BUx5kw", "https://youtube.com/@craft-studio-official?si=oQ1Yr8QIreeiQ4IU"), mp.buttons.map { it.url })
-        val vanilla = PresenceComposer.compose(PresenceInput(Scene.MENU, PresenceInfo("V", "26.3"), mods = 9))
-        assertEquals("Main menu", vanilla.state); assertEquals("26.3", PresenceComposer.compose(PresenceInput(Scene.LAUNCHING, PresenceInfo("V", "26.3"), mods = 9)).state)
-        assertEquals(PresenceComposer.ASSETS_BASE_URL + "grass_block.png", vanilla.largeImage)
+        val lan = PresenceComposer.compose(PresenceInput(Scene.LAN_HOST, fabric, place = Place(Scene.LAN_HOST, world = "LAN World")))
+        assertTrue(lan.state.startsWith("Multiplayer · LAN"))
+        assertFalse(lan.state.contains("LAN World"))
+
+        for (scene in Scene.entries) {
+            val spec = PresenceComposer.compose(PresenceInput(scene, fabric, startEpochSec = 123))
+            assertEquals("Arclight Launcher", spec.name)
+            assertEquals(PresenceComposer.LOGO_URL, spec.largeImage)
+            assertEquals(123L, spec.startEpochSec)
+            assertTrue(spec.buttons.isEmpty())
+        }
     }
 
     @Test
