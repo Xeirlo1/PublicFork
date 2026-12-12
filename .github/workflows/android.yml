@@ -199,7 +199,7 @@ jobs:
                   print('Verified', name, size)
           PYCODE
           "$ANDROID_HOME/build-tools/34.0.0/aapt2" dump badging app/build/outputs/apk/release/app-release.apk > /tmp/csx-badging.txt
-          grep -q "application-label:'CS Launcher X'" /tmp/csx-badging.txt
+          grep -q "application-label:'Arclight Launcher'" /tmp/csx-badging.txt
 
       - name: Verify restored Rust engine and absence of Starling payloads
         run: |
@@ -223,10 +223,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           VERSION=$(grep -oP 'appVersionName: String = .*?"\K[0-9.]+' app/build.gradle.kts | head -1)
-          NAME="CSLauncherX-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
+          NAME="ArclightLauncher-${VERSION}-build${GITHUB_RUN_NUMBER}.apk"
           mkdir -p out && cp app/build/outputs/apk/release/app-release.apk "out/$NAME"
           TAG="cslauncher-build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
-          TITLE="CS Launcher X ${VERSION}"
+          TITLE="Arclight Launcher ${VERSION}"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" "out/$NAME" --repo "$GITHUB_REPOSITORY" --clobber
           else
@@ -238,7 +238,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
-          name: CSLauncherX-release-apk
+          name: ArclightLauncher-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
           retention-days: 3
