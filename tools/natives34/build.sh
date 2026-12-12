@@ -108,7 +108,7 @@ build_lwjgl() {
   local L="$WORK/lwjgl3/modules/lwjgl" OUT="$STAGE/lib"; mkdir -p "$OUT"
   local JNI_INC; JNI_INC="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include"
   local common=(-std=gnu11 -O2 -fPIC -fvisibility=hidden -pthread -DNDEBUG -DLWJGL_LINUX "-DLWJGL_$LARCH" -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0
-                -D_GNU_SOURCE -I"$VK_HEADERS" -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -Wno-unused-command-line-argument)
+                -D_GNU_SOURCE -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -Wno-unused-command-line-argument)
   local vs="$WORK/lwjgl3/config/linux/version.script"
 
   # core: as upstream's Linux build, minus io_uring (kernel/libc features Android apps cannot rely on)
@@ -146,7 +146,7 @@ build_vma() {
   test -f "$VK_HEADERS/vulkan/vulkan.h"
   local JNI_INC; JNI_INC="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include"
   local common=(-std=c++17 -O2 -fPIC -fvisibility=hidden -pthread -DNDEBUG -DLWJGL_LINUX "-DLWJGL_$LARCH" -D_GNU_SOURCE
-                -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -I"$L/vma/src/main/c")
+                -I"$VK_HEADERS" -I"$JNI_INC" -I"$JNI_INC/linux" -I"$L/core/src/main/c" -I"$L/core/src/main/c/linux" -I"$L/vma/src/main/c")
   mkdir -p "$B/o-vma"
   "$CXX" "${common[@]}" -c "$L/vma/src/generated/c/org_lwjgl_util_vma_LibVma.cpp" -o "$B/o-vma/LibVma.o"
   "$CXX" "${common[@]}" -c "$L/vma/src/generated/c/org_lwjgl_util_vma_Vma.cpp" -o "$B/o-vma/Vma.o"
