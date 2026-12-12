@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Dark monochrome glass (Round 9, simple font and icons since Round 10). Smoky translucent white surfaces over a near-black field, white text in three
- * strengths, and exactly one accent (cool ice blue) for Play, primary actions, selection and progress. Danger/warning are
+ * strengths, and exactly one accent (neon amethyst pink) for Play, primary actions, selection and progress. Danger/warning are
  * used only for real problems. Pixel font (AppFont) everywhere.
  */
 @Immutable
@@ -21,11 +21,11 @@ data class CsPalette(
     val textSecondary: Color = Color(0xFFB4B7BF),
     val textMuted: Color = Color(0xFF7D818B),
     /** The single accent. */
-    val accent: Color = Color(0xFFB7D7F2),
+    val accent: Color = Color(0xFFC45AAB),
     /** Slightly deeper accent, only for the pressed/edge shade of accent surfaces. */
-    val accent2: Color = Color(0xFF7394B5),
+    val accent2: Color = Color(0xFF8E3F7B),
     /** Text/icons drawn on top of the accent. */
-    val onAccent: Color = Color(0xFFF1F6FC),
+    val onAccent: Color = Color(0xFFFFF4FB),
     val success: Color = Color(0xFF6FE3A5),
     val danger: Color = Color(0xFFFF7A7A),
     val warning: Color = Color(0xFFF2C46D),
