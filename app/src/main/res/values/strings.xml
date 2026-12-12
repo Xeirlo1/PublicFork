@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CS Launcher X</string>
+    <string name="app_name">Arclight Launcher</string>
     <string name="channel_install">Installations</string>
     <string name="channel_record">Recording</string>
 
@@ -18,11 +18,11 @@
   <!-- Home-screen widgets: what the picker says about each one (names match res/xml/widget_*.xml). -->
 
   <!-- Quick Settings tiles: the label shown in the shade editor and under the tile. -->
-  <string name="tile_play">CS Play</string>
-  <string name="tile_boost">CS FPS Boost</string>
-  <string name="tile_record">CS Record</string>
-  <string name="tile_friends">CS Friends</string>
-  <string name="tile_stop">CS Stop Game</string>
+  <string name="tile_play">Arclight Play</string>
+  <string name="tile_boost">Arclight FPS Boost</string>
+  <string name="tile_record">Arclight Record</string>
+  <string name="tile_friends">Arclight Friends</string>
+  <string name="tile_stop">Arclight Stop Game</string>
 
   <!-- Long-press shortcuts on the launcher icon: short label, long label, and what a disabled one says. -->
   <string name="sc_short_quick_play">Quick Play</string>
