@@ -30,7 +30,6 @@ object DiscordPresence {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "DiscordPresence").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
     private var host = WeakReference<Activity>(null)
-    private val icons by lazy { PresenceIcons(Services.app) }
 
     // ---- session state (guarded by this)
     private var scene = Scene.HOME
@@ -42,12 +41,8 @@ object DiscordPresence {
     private var released = true
     private var revision = 0
     private var tracker = GameLogTracker()
-    private var profileIconFor: String? = null
-    private var profileIconUrl: String? = null
     private var lastSent: PresenceSpec? = null
-    // Player head and background state.
-    private var headFor: String? = null
-    private var headUrl: String? = null
+    // Background state.
     private var away = false
     private var launcherVisible = false
     private var gameProcessRunning = false
@@ -150,7 +145,6 @@ object DiscordPresence {
             if (this.scene == Scene.HOME || this.scene == Scene.LAUNCHING || place == next) return
             place = next; this.scene = next.scene
         }
-        updatePing(next)
         refresh()
     }
 
@@ -171,8 +165,6 @@ object DiscordPresence {
             val spec = PresenceComposer.compose(input())
             _snapshot.value = spec
             publish(spec, rev)
-            publishProfileIcon(rev)
-            publishPlayerHead(rev)
         }
     }
 
@@ -180,16 +172,13 @@ object DiscordPresence {
         val (sc, inf, dir, pl) = synchronized(this) { Quad(scene, info, gameDir, place) }
         val mods = if (inf?.loader == "csengine") dir?.let { File(it, "horizon-mods").listFiles { f -> f.name.endsWith(".hmod", ignoreCase = true) }?.size } ?: 0
             else dir?.let { File(it, "mods").listFiles { f -> f.name.endsWith(".jar", ignoreCase = true) }?.size } ?: 0
-        val settings = Services.settings.state.value
         return synchronized(this) {
-            val shownInfo = if (settings.discordShowPlayer) inf else inf?.copy(playerName = "", playerSkin = null)
             PresenceInput(
                 scene = sc,
-                info = shownInfo,
+                info = inf,
                 mods = mods,
                 place = pl,
                 startEpochSec = if (sc == Scene.HOME) launcherOpenedSec else startSec,
-                playerHeadUrl = headUrl.takeIf { settings.discordShowPlayer && inf?.playerSkin != null && headFor == inf.playerSkin },
                 away = away,
             )
         }
@@ -204,36 +193,6 @@ object DiscordPresence {
         if (!DiscordRpc.initialized && (activity == null || !DiscordRpc.initialize(activity))) { CsLog.i("Discord", "Discord SDK not ready; presence deferred"); return }
         if (DiscordRpc.update(spec)) synchronized(this) { lastSent = spec }
         main.postDelayed({ _delivery.value = DiscordRpc.lastResult() }, 1200)
-    }
-
-    private fun iconIdentity(i: PresenceInfo) = listOf(i.profileId, i.iconKey, i.iconImage, i.iconUrl, i.loader).joinToString("|")
-
-    /** First time a profile is shown: publish its icon, then refresh so the real art appears. */
-    private fun publishProfileIcon(rev: Int) {
-        val inf = synchronized(this) {
-            val i = info ?: return
-            val id = iconIdentity(i)
-            if (scene == Scene.HOME || id == profileIconFor || rev != revision || !enabled()) return
-            profileIconFor = id; profileIconUrl = null
-            i
-        }
-        val url = icons.profileIconUrl(inf) ?: return
-        synchronized(this) { if (profileIconFor == iconIdentity(inf)) profileIconUrl = url }
-        refresh()
-    }
-
-    /** Renders the player's skin face once per skin and publishes it, then refreshes so it becomes the small picture. */
-    private fun publishPlayerHead(rev: Int) {
-        val skin = synchronized(this) {
-            val s = info?.playerSkin ?: return
-            if (s == headFor || rev != revision || !enabled() || !Services.settings.state.value.discordShowPlayer) return
-            if (scene == Scene.HOME || scene == Scene.LAUNCHING) return
-            headFor = s; headUrl = null
-            s
-        }
-        val url = runCatching { icons.playerHeadUrl(skin) }.onFailure { CsLog.w("Discord", "Player head unavailable: ${it.message}") }.getOrNull() ?: return
-        synchronized(this) { if (headFor == skin) headUrl = url }
-        refresh()
     }
 
     private data class Quad(val scene: Scene, val info: PresenceInfo?, val dir: File?, val place: Place)
