@@ -32,7 +32,6 @@ import kotlinx.coroutines.launch
 import pro.cslauncher.app.audio.MinecraftSound
 import pro.cslauncher.app.ui.*
 import pro.cslauncher.app.ui.theme.*
-import pro.cslauncher.core.account.AccountType
 import pro.cslauncher.core.launch.FixAction
 import pro.cslauncher.core.profile.Profile
 
@@ -63,53 +62,11 @@ fun HomeScreen(
     var showFailure by remember { mutableStateOf(false) }
     var pickProfile by remember { mutableStateOf(false) }
     val profiles = ui.profiles.profiles
-    val accountKey = ui.activeAccount?.id ?: "default"
-    var selection by rememberSaveable(accountKey) { mutableStateOf("AUTO") }
-    var automatic by remember { mutableIntStateOf(0) }
-    var showPlayerOptions by remember { mutableStateOf(false) }
-    var repeatEmote by rememberSaveable { mutableStateOf(false) }
-    var playTrigger by remember { mutableIntStateOf(0) }
     val reduceMotion = LocalReduceMotion.current
     val job = profile?.let { profileJob(jobs, it) }
     val isLaunching = ui.launching || state in setOf(PlayState.PREPARING, PlayState.LAUNCHING)
     val isDownloading = !isLaunching && (job != null || state in setOf(PlayState.DOWNLOADING, PlayState.VERIFYING, PlayState.UPDATING))
     val autoEmotes = remember { PlayerEmote.entries.filterNot { it == PlayerEmote.ROCKET_HYPE || it == PlayerEmote.DOWNLOADING } }
-
-    LaunchedEffect(selection, reduceMotion, isLaunching, isDownloading) {
-        while (selection == "AUTO" && !reduceMotion && !isLaunching && !isDownloading) {
-            delay(6000)
-            automatic = (automatic + 1) % autoEmotes.size
-        }
-    }
-    LaunchedEffect(selection, playTrigger, repeatEmote, reduceMotion, isLaunching, isDownloading) {
-        if (selection != "AUTO" && !repeatEmote && !reduceMotion && !isLaunching && !isDownloading) {
-            delay(4800)
-            selection = "AUTO"
-        }
-    }
-    val selectedEmote = if (selection == "AUTO") autoEmotes[if (reduceMotion) 0 else automatic % autoEmotes.size]
-    else runCatching { PlayerEmote.valueOf(selection) }.getOrDefault(PlayerEmote.IDLE)
-    val emote = when {
-        isLaunching -> PlayerEmote.ROCKET_HYPE
-        isDownloading -> PlayerEmote.DOWNLOADING
-        else -> selectedEmote
-    }
-
-    val tilt = rememberStageMotion(enabled = !reduceMotion && !showPlayerOptions)
-    val skin = rememberAccountSkin(vm, ui.activeAccount)
-    val skinVersion by vm.skinVersion.collectAsStateWithLifecycle()
-    val account = ui.activeAccount
-    val cape = if (account?.type == AccountType.OFFLINE) rememberOfflineCape(vm, account.id) else null
-    val slim = remember(account?.id, skinVersion) { if (account?.type == AccountType.OFFLINE) vm.skins.effectiveSlim(account.id) else false }
-    val busy = job != null || state in setOf(PlayState.DOWNLOADING, PlayState.VERIFYING, PlayState.UPDATING, PlayState.PREPARING, PlayState.LAUNCHING, PlayState.PLAYING)
-    val label = when (state) {
-        PlayState.READY -> "PLAY GAME"
-        PlayState.INSTALL -> "INSTALL GAME"
-        PlayState.LAUNCH_FAILED -> "RETRY"
-        PlayState.REPAIR_REQUIRED -> "REPAIR"
-        PlayState.NO_PROFILE -> "CREATE PROFILE"
-        else -> state.label.uppercase()
-    }
 
     // Wallpaper customization launcher
     val mediaScope = rememberCoroutineScope()
@@ -130,49 +87,7 @@ fun HomeScreen(
     BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 4.dp)) {
         val wingWidth = if (maxWidth >= 720.dp) 175.dp else 145.dp
 
-        // ==================== 1. UNBOXED 3D HERO CHARACTER (CENTER) ====================
-        val modelHeight = maxHeight * 0.68f
-        val modelWidth = minOf(maxWidth * 0.44f, 225.dp)
-        val cameraPitch = 0.20f + tilt.y * 0.05f
-
-        Box(
-            Modifier.align(Alignment.Center)
-                .offset(y = (-22).dp)
-                .size(width = modelWidth, height = modelHeight),
-            contentAlignment = Alignment.Center
-        ) {
-            // Realistic soft grounded contact shadow under character feet
-            Box(
-                Modifier.align(Alignment.BottomCenter)
-                    .fillMaxWidth(0.72f)
-                    .height(26.dp)
-                    .drawBehind {
-                        drawOval(
-                            Brush.radialGradient(
-                                listOf(Color(0x99000000), Color(0x33000000), Color.Transparent),
-                                center = Offset(size.width / 2f, size.height / 2f),
-                                radius = size.width * 0.5f
-                            )
-                        )
-                    }
-            )
-
-            // The 3D Character Model (Unboxed, freely standing, drag to rotate, tap for emote wheel)
-            key(emote, playTrigger) {
-                SkinModel3D(
-                    skin,
-                    slim,
-                    Modifier.fillMaxSize().pressable { MinecraftSound.playOpen(); showPlayerOptions = true },
-                    emote = emote,
-                    cape = cape,
-                    tilt = tilt,
-                    pitch = cameraPitch,
-                    launchingAura = isLaunching && !reduceMotion,
-                    downloadingActive = isDownloading && !reduceMotion,
-                    downloadFraction = job?.fraction
-                )
-            }
-        }
+        // The center remains intentionally open so the selected wallpaper stays visible.
 
         // ==================== 2. LEFT WING: FLOATING GAMING HUB ====================
         Column(
@@ -384,15 +299,7 @@ fun HomeScreen(
                 Box(Modifier.width(1.dp).height(14.dp).background(Color(0x22FFFFFF)))
                 Spacer(Modifier.width(6.dp))
 
-                // 3. Emotes trigger
-                Row(
-                    Modifier.pressable { MinecraftSound.playOpen(); showPlayerOptions = true },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AppIcon("star", size = 12.dp, tint = p.accent)
-                    Spacer(Modifier.width(3.dp))
-                    Text("Emotes", color = p.accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                }
+
             }
         }
 
@@ -413,19 +320,6 @@ fun HomeScreen(
             }
         }
     }
-
-    if (showPlayerOptions) EmoteWheel(
-        repeat = repeatEmote,
-        onRepeat = { repeatEmote = it },
-        onAuto = { selection = "AUTO"; showPlayerOptions = false },
-        onEmote = { selection = it.name; playTrigger++; showPlayerOptions = false },
-        onDismiss = { showPlayerOptions = false },
-        skin = skin,
-        slim = slim,
-        cape = cape,
-        activeEmote = selectedEmote,
-        isAuto = selection == "AUTO",
-    )
 
     if (pickProfile) ProfilePickerDialog(
         vm,
