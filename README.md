@@ -71,12 +71,12 @@ World hosting depends on the relay, network and account configuration. The curre
 
 ## Getting started
 
-1. Build or obtain the Arclight Launcher APK from this repository's Releases.
+1. Build Arclight Launcher from this repository, or check [Releases](https://github.com/Xeirlo1/PublicFork/releases) for an APK.
 2. Install and open Arclight Launcher.
 3. Add a Minecraft account, create an instance and choose a version.
 4. Install the instance and select **Play**. To use CS Friends, create or sign in to a CS account as well.
 
-The repository and releases are currently private, so access is required. Arclight Launcher currently uses application ID `pro.cslauncher.x` and installs separately from older package IDs. Accounts and private files are not transferred automatically—keep the old app and back up your worlds before moving anything.
+This source repository is public; an APK is available only when a release has been published. Arclight Launcher currently uses application ID `pro.cslauncher.x` and installs separately from older package IDs. Accounts and private files are not transferred automatically—keep the old app and back up your worlds before moving anything.
 
 ## Build information
 
