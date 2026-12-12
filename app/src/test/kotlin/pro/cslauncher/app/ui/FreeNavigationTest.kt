@@ -11,7 +11,7 @@ class FreeNavigationTest {
 
     @Test fun homeLinksToWorkingDestinations() {
         val home = screen("HomeScreen")
-        for (target in listOf("vm.primaryAction()", "ProfilePickerDialog", "Tab.BROWSE", "Tab.PROFILES", "Tab.FRIENDS", "Overlay.Worlds", "Overlay.Controls", "Overlay.Accounts", "Tab.MANAGER", "Overlay.Content(ContentSection.RECORDINGS)", "SkinModel3D"))
+        for (target in listOf("vm.primaryAction()", "ProfilePickerDialog", "Tab.BROWSE", "Tab.PROFILES", "Tab.FRIENDS", "Overlay.Worlds", "Overlay.Controls", "Overlay.Accounts", "Tab.MANAGER", "Overlay.Content(ContentSection.RECORDINGS)", "center is intentionally left empty"))
             assertTrue("Home is missing $target", target in home)
     }
 
