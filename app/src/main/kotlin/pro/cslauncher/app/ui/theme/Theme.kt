@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.sp
 
 /**
  * Dark monochrome glass (Round 9, simple font and icons since Round 10). Smoky translucent white surfaces over a near-black field, white text in three
- * strengths, and exactly one accent (neon pink) for Play, primary actions, selection and progress. Danger/warning are
+ * strengths, and exactly one accent (cool ice blue) for Play, primary actions, selection and progress. Danger/warning are
  * used only for real problems. Pixel font (AppFont) everywhere.
  */
 @Immutable
