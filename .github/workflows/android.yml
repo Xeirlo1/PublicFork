@@ -1,4 +1,4 @@
-name: CS Launcher X build
+name: Arclight Launcher Android build
 
 # All APK builds happen here, in GitHub Actions. Never add a local assembleDebug/assembleRelease
 # step to the development workflow: the APK is produced only by this workflow.
@@ -187,7 +187,7 @@ jobs:
           unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "assets/horizon/engine-data.zip"
           unzip -l app/build/outputs/apk/release/app-release.apk | grep -q "assets/horizon/BUILD.json"
 
-      - name: Verify CS Launcher X identity and default textures
+      - name: Verify Arclight launcher identity and default textures
         run: |
           python3 - <<'PYCODE'
           import zipfile, struct
