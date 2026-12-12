@@ -78,17 +78,17 @@ jobs:
 
       - name: Build public-source LWJGL 3.3.3, GL4ES and MobileGlues bundle
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
           JOBS: 4
         run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           tools/natives/build_natives.sh gen
           tools/natives/build_natives.sh build arm64-v8a payload
 
       - name: Build public-source LWJGL 3.4.3 bundle (Minecraft 26.x)
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/${{ env.NDK_VERSION }}
           JOBS: 4
         run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           tools/natives34/build.sh build arm64-v8a payload
           tools/natives34/build.sh package payload payload arm64-v8a
 
