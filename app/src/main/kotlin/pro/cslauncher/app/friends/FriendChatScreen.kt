@@ -252,7 +252,7 @@ internal fun FriendChatView(
                 Row(
                     Modifier.fillMaxWidth().padding(bottom = 5.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0x28101622))
+                        .background(Color(0x28140D17))
                         .border(1.dp, p.accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -441,7 +441,7 @@ private fun ChatBubbleItem(
                 .clip(bubbleShape)
                 .background(
                     if (mine) Brush.linearGradient(listOf(p.accent.copy(alpha = 0.26f), p.accent.copy(alpha = 0.14f)))
-                    else Brush.linearGradient(listOf(Color(0x42151C2B), Color(0x300D121D)))
+                    else Brush.linearGradient(listOf(Color(0x421A111B), Color(0x30100912)))
                 )
                 .border(
                     1.dp,
@@ -598,7 +598,7 @@ private fun DayDividerPill(label: String) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(
             Modifier.clip(PillShape)
-                .background(Color(0x45090D16))
+                .background(Color(0x45100912))
                 .border(1.dp, Color(0x1EFFFFFF), PillShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp)
         ) {
@@ -631,7 +631,7 @@ private fun ChatComposerBar(
         Modifier.fillMaxWidth()
             .padding(bottom = 6.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0x440A0E18))
+            .background(Color(0x44140D17))
             .border(1.dp, borderColor, RoundedCornerShape(20.dp))
             .padding(horizontal = 7.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
