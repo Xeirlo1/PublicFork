@@ -194,7 +194,7 @@ object PresenceComposer {
         if (h.isEmpty() || h == "localhost" || h.startsWith("127.") || h == "0.0.0.0") return true
         if (h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home") || h.endsWith(".internal")) return true
         if (!h.contains('.') && !h.contains(':')) return true
-        if (Regex("""\\d{1,3}(\\.\\d{1,3}){3}""").matches(h)) return true
+        if (Regex("""\d{1,3}(\.\d{1,3}){3}""").matches(h)) return true
         return h.contains(':')
     }
 
