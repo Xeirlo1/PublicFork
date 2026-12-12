@@ -49,9 +49,8 @@ android {
         // No provider credentials are embedded in the public source or APK. Users can enter their own keys in Settings.
         buildConfigField("String", "CURSEFORGE_KEY", "\"\"")
         buildConfigField("String", "CONTROLS_API_KEY", "\"\"")
-        // arm64 only: every supported phone is 64-bit ARM, and the CS Engine, Turnip, CSGE, ANGLE and Zink exist only for
-        // arm64. Dropping the 32-bit ARM and x86_64 copies of every native library saves ~25 MB of download.
-        ndk { abiFilters += listOf("arm64-v8a") }
+        // Ship both 64-bit and 32-bit ARM native libraries. Optional GPU drivers may remain arm64-only.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         externalNativeBuild { cmake { arguments += listOf("-DANDROID_STL=none") } }
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
