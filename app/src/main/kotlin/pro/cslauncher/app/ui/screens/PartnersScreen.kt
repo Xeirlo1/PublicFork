@@ -64,7 +64,7 @@ private fun PartnerOverview(open: () -> Unit) {
         Text("COMMUNITY CONNECTIONS", color = PartnerPurple, fontSize = 9.sp, letterSpacing = 2.sp)
         Text("Partners", color = p.text, fontWeight = FontWeight.Bold, fontSize = 27.sp)
         val shape = RoundedCornerShape(22.dp)
-        Row(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF241837), Color(0xFF0D1626))))
+        Row(Modifier.fillMaxWidth().clip(shape).background(Brush.linearGradient(listOf(Color(0xFF241837), Color(0xFF100912))))
             .border(1.dp, PartnerPurple.copy(alpha = .35f), shape).semantics { contentDescription = "Official Pojav Tierlist partner. Open rankings" }
             .pressable(onClick = open).padding(20.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.optl_partner_logo), "Official Pojav Tierlist — supplied partner logo",
