@@ -38,7 +38,7 @@ import java.io.File
 
 // ------------------------------------------------------------------------------------------------ create dialog
 
-/** Left side of the create dialog for a CS Engine profile: what it is and the state of the shared engine install. */
+/** Left side of the create dialog for a Arclight Engine profile: what it is and the state of the shared engine install. */
 @Composable
 fun CsEngineCreateInfo(vm: LauncherViewModel, unsupported: String?, modifier: Modifier = Modifier) {
     val p = LocalPalette.current
@@ -71,10 +71,10 @@ fun CsEngineCreateInfo(vm: LauncherViewModel, unsupported: String?, modifier: Mo
         Spacer(Modifier.height(10.dp))
         listOf(
             "bolt" to "Native engine made for phones: no Java runtime, renderer setup or memory tuning.",
-            "group" to "CS Friends, world hosting and Join World work inside the engine, with CS Launcher Plus players too.",
-            "pickaxe" to "Built-in mods, .hmod mods and resource packs from the CS Engine mod list.",
+            "group" to "Arclight Friends, world hosting and Join World work inside the engine, with Arclight Launcher players too.",
+            "pickaxe" to "Built-in mods, .hmod mods and resource packs from the Arclight Engine mod list.",
             "head" to "Your skin and cape, voice chat with the microphone, and these touch controls.",
-            "download" to "The game resources download once (about the size of a Minecraft install) and are shared by every CS Engine profile.",
+            "download" to "The game resources download once (about the size of a Minecraft install) and are shared by every Arclight Engine profile.",
         ).forEach { (ic, t) ->
             Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.Top) {
                 AppIcon(ic, size = 14.dp, tint = p.accent)
@@ -85,7 +85,7 @@ fun CsEngineCreateInfo(vm: LauncherViewModel, unsupported: String?, modifier: Mo
     }
 }
 
-/** Renderer and resolution of a CS Engine profile (create dialog and editor). */
+/** Renderer and resolution of a Arclight Engine profile (create dialog and editor). */
 @Composable
 fun CsEngineRenderOptions(renderer: String?, onRenderer: (String?) -> Unit, scale: Int, onScale: (Int) -> Unit) {
     val p = LocalPalette.current
@@ -101,10 +101,10 @@ fun CsEngineRenderOptions(renderer: String?, onRenderer: (String?) -> Unit, scal
 
 // ------------------------------------------------------------------------------------------------ editor
 
-/** Replaces Memory / Renderer / Graphics in the profile editor for CS Engine profiles. */
+/** Replaces Memory / Renderer / Graphics in the profile editor for Arclight Engine profiles. */
 @Composable
 fun CsEngineEditorSections(vm: LauncherViewModel, e: Profile, onChange: (Profile) -> Unit) {
-    PanelSection("CS Engine", "csengine") {
+    PanelSection("Arclight Engine", "csengine") {
         CsEngineRenderOptions(e.engineRenderer, { onChange(e.copy(engineRenderer = it)) }, e.engineRenderScale) { onChange(e.copy(engineRenderScale = it)) }
     }
     CsEngineInstallSection(vm)
@@ -147,15 +147,15 @@ fun CsEngineInstallSection(vm: LauncherViewModel) {
         }
         Text("Uninstalling removes only the shared game resources. Profiles, worlds, packs and mods stay.", color = p.textMuted, fontSize = 10.sp, lineHeight = 13.sp, modifier = Modifier.padding(top = 6.dp))
     }
-    if (confirmUninstall) ConfirmDialog("Uninstall CS Engine resources?", "Frees ${size?.let(::formatBytes) ?: "the space"} of game resources. Worlds and profiles are kept; playing again downloads the resources again.",
+    if (confirmUninstall) ConfirmDialog("Uninstall Arclight Engine resources?", "Frees ${size?.let(::formatBytes) ?: "the space"} of game resources. Worlds and profiles are kept; playing again downloads the resources again.",
         "Uninstall", destructive = true, onConfirm = { confirmUninstall = false; vm.uninstallCsEngine() }, onDismiss = { confirmUninstall = false })
-    if (confirmReinstall) ConfirmDialog("Reinstall CS Engine resources?", "The shared game resources are downloaded and unpacked again. Worlds and profiles are kept.",
+    if (confirmReinstall) ConfirmDialog("Reinstall Arclight Engine resources?", "The shared game resources are downloaded and unpacked again. Worlds and profiles are kept.",
         "Reinstall", onConfirm = { confirmReinstall = false; vm.reinstallCsEngine() }, onDismiss = { confirmReinstall = false })
 }
 
 // ------------------------------------------------------------------------------------------------ report
 
-/** Launcher-side CS Engine report: install state, last exit, Android error and the shareable report file. */
+/** Launcher-side Arclight Engine report: install state, last exit, Android error and the shareable report file. */
 @Composable
 fun CsEngineReportScreen(vm: LauncherViewModel, profileId: String, onBack: () -> Unit) {
     val p = LocalPalette.current
@@ -174,7 +174,7 @@ fun CsEngineReportScreen(vm: LauncherViewModel, profileId: String, onBack: () ->
         }
     }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader("CS Engine report", onBack) {
+        ScreenHeader("Arclight Engine report", onBack) {
             HeaderAction("Refresh", "refresh", { refresh++ }, compact = true)
             HeaderAction("Share report", "send", {
                 scope.launch {
@@ -197,7 +197,7 @@ fun CsEngineReportScreen(vm: LauncherViewModel, profileId: String, onBack: () ->
                 info?.exit?.let { LogBlock("Exit report", it, p.textSecondary) }
                 info?.log?.let { LogBlock("Engine log (end)", it, p.textSecondary) }
                 if (info != null && info?.error == null && info?.exit == null && info?.log == null)
-                    EmptyState("info", "No reports yet", "Reports appear here after the CS Engine has run once.")
+                    EmptyState("info", "No reports yet", "Reports appear here after the Arclight Engine has run once.")
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -213,7 +213,7 @@ private fun LogBlock(title: String, text: String, color: Color) = PanelSection(t
 
 // ------------------------------------------------------------------------------------------------ mods & packs
 
-/** Content page of a CS Engine profile: the engine's mod list (built-in, .hmod, resource packs) and files added by hand. */
+/** Content page of a Arclight Engine profile: the engine's mod list (built-in, .hmod, resource packs) and files added by hand. */
 @Composable
 fun CsEngineContentScreen(vm: LauncherViewModel, profile: Profile, packs: Boolean, onBack: () -> Unit) {
     val p = LocalPalette.current
@@ -270,7 +270,7 @@ fun CsEngineContentScreen(vm: LauncherViewModel, profile: Profile, packs: Boolea
                     GlassButton(t, { tab = i }, Modifier.fillMaxWidth(), style = if (tab == i) GlassStyle.PRIMARY else GlassStyle.GLASS, icon = ic, height = 38.dp, fontSize = 11.sp)
                 }
                 GlassCard(Modifier.fillMaxWidth(), padding = 10.dp) {
-                    Text("CS Engine profiles use the CS Engine mod list. Java mods from Modrinth or CurseForge do not run on it.", color = p.textSecondary, fontSize = 10.sp, lineHeight = 13.sp)
+                    Text("Arclight Engine profiles use the Arclight Engine mod list. Java mods from Modrinth or CurseForge do not run on it.", color = p.textSecondary, fontSize = 10.sp, lineHeight = 13.sp)
                     Spacer(Modifier.height(6.dp))
                     Text("Built-in mods come with the engine; turning one on adds it to the in-game Mods screen. Downloads are checked against the list's checksum.",
                         color = p.textMuted, fontSize = 10.sp, lineHeight = 13.sp)
@@ -298,7 +298,7 @@ fun CsEngineContentScreen(vm: LauncherViewModel, profile: Profile, packs: Boolea
                                     }
                                 }
                             }
-                        loading && index == null -> EmptyState("refresh", "Loading the CS Engine mod list…")
+                        loading && index == null -> EmptyState("refresh", "Loading the Arclight Engine mod list…")
                         index == null -> EmptyState("warning", "Mod list not reachable", error) { GlassButton("Retry", { reload++ }, icon = "refresh") }
                         shown.isEmpty() -> EmptyState("search", if (query.isBlank()) "Nothing here yet" else "No results", null)
                         else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 10.dp)) {
