@@ -60,7 +60,19 @@ gen_lwjgl() {
   cd lwjgl3
   if [ ! -f "$WORK/lwjgl3/.cs-generated" ]; then
     command -v ant >/dev/null || { echo "Apache Ant is required"; exit 2; }
-    ANT_OPTS="${ANT_OPTS:--Xmx3g}" LWJGL_BUILD_TYPE=release ant -Dplatform.linux=true compile-templates generate
+    # LWJGL's Ant bootstrap downloads Maven Central and Kotlin artifacts. GitHub runners
+    # occasionally see transient Maven Central failures, so retry the complete bootstrap
+    # before failing the native build. Keep the upstream generator and dependencies intact.
+    local attempt=1
+    until ANT_OPTS="${ANT_OPTS:--Xmx3g}" LWJGL_BUILD_TYPE=release ant -Dplatform.linux=true compile-templates generate; do
+      if [ "$attempt" -ge 4 ]; then
+        echo "LWJGL generator bootstrap failed after $attempt attempts"
+        return 1
+      fi
+      echo "LWJGL dependency download failed (attempt $attempt/4); retrying in $((attempt * 10))s..."
+      sleep $((attempt * 10))
+      attempt=$((attempt + 1))
+    done
     touch .cs-generated
   fi
   endlog
