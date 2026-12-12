@@ -44,16 +44,8 @@ object DiscordPresence {
     private var tracker = GameLogTracker()
     private var profileIconFor: String? = null
     private var profileIconUrl: String? = null
-    private var serverKey: String? = null
-    private var serverEntry: ServerList.Entry? = null
-    private var serverIconFor: String? = null
-    private var serverIconUrl: String? = null
     private var lastSent: PresenceSpec? = null
-    // live server status (Server List Ping), player head, background state
-    private val pinger = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "DiscordServerPing").apply { isDaemon = true } }
-    private var pingTask: java.util.concurrent.ScheduledFuture<*>? = null
-    private var pingKey: String? = null
-    private var serverStatus: ServerPing.Status? = null
+    // Player head and background state.
     private var headFor: String? = null
     private var headUrl: String? = null
     private var away = false
@@ -139,7 +131,6 @@ object DiscordPresence {
         val t = synchronized(this) { if (scene == Scene.HOME || scene == Scene.LAUNCHING) return; tracker }
         val next = t.onLine(line) ?: return
         synchronized(this) { place = next; scene = next.scene }
-        updatePing(next)
         refresh()
     }
 
@@ -164,7 +155,7 @@ object DiscordPresence {
     }
 
     fun gameExiting() {
-        synchronized(this) { released = true; lastSent = null; pingTask?.cancel(false); pingTask = null; pingKey = null }
+        synchronized(this) { released = true; lastSent = null }
         DiscordRpc.shutdown()
     }
 
@@ -181,7 +172,6 @@ object DiscordPresence {
             _snapshot.value = spec
             publish(spec, rev)
             publishProfileIcon(rev)
-            publishServerIcon(rev)
             publishPlayerHead(rev)
         }
     }
@@ -190,23 +180,18 @@ object DiscordPresence {
         val (sc, inf, dir, pl) = synchronized(this) { Quad(scene, info, gameDir, place) }
         val mods = if (inf?.loader == "csengine") dir?.let { File(it, "horizon-mods").listFiles { f -> f.name.endsWith(".hmod", ignoreCase = true) }?.size } ?: 0
             else dir?.let { File(it, "mods").listFiles { f -> f.name.endsWith(".jar", ignoreCase = true) }?.size } ?: 0
-        var entry: ServerList.Entry? = null
-        if (sc == Scene.MULTIPLAYER && pl.host.isNotEmpty()) {
-            val key = pl.host.lowercase() + ":" + pl.port
-            entry = synchronized(this) { if (key == serverKey) serverEntry else null }
-                ?: runCatching { ServerList.find(dir?.toPath(), pl.host, pl.port) }.getOrNull().also { e ->
-                    synchronized(this) { if (key != serverKey) { serverKey = key; serverEntry = e; serverIconUrl = null } }
-                }
-        }
         val settings = Services.settings.state.value
         return synchronized(this) {
             val shownInfo = if (settings.discordShowPlayer) inf else inf?.copy(playerName = "", playerSkin = null)
-            PresenceInput(sc, shownInfo, mods, pl, entry?.name, if (sc == Scene.MULTIPLAYER) serverIconUrl else null,
-                profileIconUrl.takeIf { inf != null && profileIconFor == iconIdentity(inf) },
-                if (sc == Scene.HOME) launcherOpenedSec else startSec,
-                server = if (sc == Scene.MULTIPLAYER) serverStatus else null,
+            PresenceInput(
+                scene = sc,
+                info = shownInfo,
+                mods = mods,
+                place = pl,
+                startEpochSec = if (sc == Scene.HOME) launcherOpenedSec else startSec,
                 playerHeadUrl = headUrl.takeIf { settings.discordShowPlayer && inf?.playerSkin != null && headFor == inf.playerSkin },
-                away = away, showServerAddress = settings.discordShowServerAddress)
+                away = away,
+            )
         }
     }
 
@@ -235,46 +220,6 @@ object DiscordPresence {
         val url = icons.profileIconUrl(inf) ?: return
         synchronized(this) { if (profileIconFor == iconIdentity(inf)) profileIconUrl = url }
         refresh()
-    }
-
-    /** Multiplayer: publish the saved server's icon once, then refresh so it replaces the profile art. */
-    private fun publishServerIcon(rev: Int) {
-        val png = synchronized(this) {
-            val key = serverKey
-            val png = serverEntry?.icon ?: serverStatus?.favicon
-            if (scene != Scene.MULTIPLAYER || key == null || png == null || key == serverIconFor || rev != revision || !enabled()) return
-            serverIconFor = key
-            png
-        }
-        val url = runCatching { icons.serverIconUrl(png) }.getOrNull() ?: return
-        synchronized(this) { serverIconUrl = url }
-        refresh()
-    }
-
-    /**
-     * Multiplayer: asks the server for its status (players online/max, MOTD, icon) right away and then once a minute,
-     * the same request the game's server list makes. Stops when the player leaves the server.
-     */
-    private fun updatePing(p: Place) {
-        val key = if (p.scene == Scene.MULTIPLAYER && p.host.isNotEmpty()) p.host.lowercase() + ":" + p.port else null
-        synchronized(this) {
-            if (key == pingKey) return
-            pingTask?.cancel(false); pingTask = null; pingKey = key; serverStatus = null
-            if (key == null || !enabled()) return
-            pingTask = pinger.scheduleWithFixedDelay({
-                val status = runCatching { ServerPing.query(Services.http, p.host, p.port) }
-                    .onFailure { CsLog.i("Discord", "Server status unavailable: ${it.javaClass.simpleName}") }.getOrNull()
-                val changed = synchronized(this) {
-                    if (pingKey != key) false
-                    else {
-                        val iconAppeared = serverStatus?.favicon == null && status?.favicon != null && serverEntry?.icon == null
-                        if (iconAppeared) serverIconFor = null
-                        (serverStatus != status).also { serverStatus = status ?: serverStatus }
-                    }
-                }
-                if (changed) refresh()
-            }, 0, 60, java.util.concurrent.TimeUnit.SECONDS)
-        }
     }
 
     /** Renders the player's skin face once per skin and publishes it, then refreshes so it becomes the small picture. */
