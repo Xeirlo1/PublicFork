@@ -312,6 +312,8 @@ object DefaultLayouts {
                 listOf(InputAction.Mouse(Glfw.MOUSE_RIGHT))),
             button("virtual-mouse", "Mouse", 80f, 30f, right, m,
                 listOf(InputAction.ToggleVirtualMouse), ButtonBehavior.TAP),
+            button("menu", "Menu", 50f, 30f, "$right - $m * 2 - $w", m,
+                listOf(InputAction.LauncherMenu), ButtonBehavior.TAP),
             button("debug", "F3", 80f, 30f, m, m, listOf(InputAction.Key(Glfw.KEY_F3)), ButtonBehavior.TAP),
             button("chat", "T", 80f, 30f, "$m * 2 + $w", m, listOf(InputAction.Key(Glfw.KEY_T)), ButtonBehavior.TAP),
             button("players", "TAB", 80f, 30f, "$m * 4 + $w * 3", m, listOf(InputAction.Key(Glfw.KEY_TAB)), ButtonBehavior.TAP),
