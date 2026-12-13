@@ -71,15 +71,20 @@ internal class ControlIconCache(
         return true
     }
 
-    private fun key(e: ControlElement): String? = when {
-        e.customIcon?.startsWith("data:image/") == true -> "data:${e.customIcon.hashCode()}:${e.customIcon.length}"
-        e.iconType == 1 && !e.iconPath.isNullOrBlank() -> {
-            val f = File(e.iconPath)
-            "file:${e.iconPath}:${if (f.isFile) f.lastModified() else 0L}:${f.length()}"
+    private fun key(e: ControlElement): String? {
+        // Snapshot cross-module public properties into locals so Kotlin can smart-cast them.
+        val customIcon = e.customIcon
+        val atlasRect = e.atlasRect
+        return when {
+            customIcon?.startsWith("data:image/") == true -> "data:${customIcon.hashCode()}:${customIcon.length}"
+            e.iconType == 1 && !e.iconPath.isNullOrBlank() -> {
+                val f = File(e.iconPath)
+                "file:${e.iconPath}:${if (f.isFile) f.lastModified() else 0L}:${f.length()}"
+            }
+            e.iconType == 2 && e.atlasSource != null && atlasRect?.size == 4 ->
+                "atlas:${e.atlasSource}:${atlasRect.joinToString(",")}"
+            else -> null
         }
-        e.iconType == 2 && e.atlasSource != null && e.atlasRect?.size == 4 ->
-            "atlas:${e.atlasSource}:${e.atlasRect.joinToString(",")}"
-        else -> null
     }
 
     private fun request(key: String, element: ControlElement, invalidate: () -> Unit) {
