@@ -67,7 +67,7 @@ jobs:
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
           (yes | "$SDKM" --licenses > /dev/null) || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "ndk;27.3.13750724" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "ndk;27.3.13750724" "ndk;28.2.13676358" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Package the matching ARM32 C++ runtime
