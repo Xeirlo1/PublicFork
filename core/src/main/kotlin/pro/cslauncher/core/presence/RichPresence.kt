@@ -49,7 +49,7 @@ data class PresenceInfo(
             "" -> ""
             "neoforge" -> "NeoForge"
             "optifine" -> "OptiFine"
-            "csengine" -> "CS Engine"
+            "csengine" -> "Arclight Engine"
             else -> key.replaceFirstChar(Char::uppercase)
         }
     }
@@ -216,8 +216,8 @@ object PresenceComposer {
                 state = "Browsing profiles"
             }
             Scene.LAUNCHING -> {
-                details = "Launching Minecraft"
-                state = versionLabel
+                details = "Playing Minecraft"
+                state = "Starting • $versionLabel"
             }
             Scene.LOADING -> {
                 details = "Playing Minecraft"
