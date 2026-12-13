@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.Movie
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
@@ -98,14 +99,22 @@ internal class ControlIconCache(
             val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
             if (bytes.size > 4 * 1024 * 1024) return null
             val mime = data.substringAfter("data:").substringBefore(';').lowercase()
-            return if (mime == "image/svg+xml") decodeSvg(bytes) else decodeBytes(bytes)
+            return when (mime) {
+                "image/svg+xml" -> decodeSvg(bytes)
+                "image/gif" -> decodeGifFirstFrame(bytes)
+                else -> decodeBytes(bytes)
+            }
         }
         return when (e.iconType) {
             1 -> {
                 val file = e.iconPath?.let(::File) ?: return null
                 if (!file.isFile || file.length() !in 1..(12L * 1024 * 1024)) return null
                 val bytes = FileInputStream(file).use { readBounded(it, 12 * 1024 * 1024) }
-                if (file.extension.equals("svg", true)) decodeSvg(bytes) else decodeBytes(bytes)
+                when (file.extension.lowercase()) {
+                    "svg" -> decodeSvg(bytes)
+                    "gif" -> decodeGifFirstFrame(bytes)
+                    else -> decodeBytes(bytes)
+                }
             }
             2 -> decodeAtlas(e)
             else -> null
@@ -165,6 +174,21 @@ internal class ControlIconCache(
         }
         return out.toByteArray()
     }
+
+    private fun decodeGifFirstFrame(bytes: ByteArray): Bitmap? = runCatching {
+        val movie = Movie.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        val width = movie.width().coerceAtLeast(1)
+        val height = movie.height().coerceAtLeast(1)
+        val scale = minOf(512f / width, 512f / height, 1f)
+        val outW = (width * scale).toInt().coerceAtLeast(1)
+        val outH = (height * scale).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(scale, scale)
+        movie.setTime(0)
+        movie.draw(canvas, 0f, 0f)
+        bitmap
+    }.getOrNull()
 
     private fun decodeSvg(bytes: ByteArray): Bitmap? = runCatching {
         val svg = SVG.getFromInputStream(ByteArrayInputStream(bytes))
