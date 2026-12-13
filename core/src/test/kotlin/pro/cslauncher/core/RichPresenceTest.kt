@@ -41,9 +41,9 @@ class RichPresenceTest {
         var now = 1_000_000L
         val t = GameLogTracker { now }
         assertEquals(Scene.LOADING, t.place.scene)
-        assertNull(t.onLine("[Render thread/INFO]: Disconnected from server"))   // nothing to leave while loading
+        assertNull(t.onLine("[Render thread/INFO]: Disconnected from server"))
         assertEquals(Scene.MENU, t.onLine("[Render thread/INFO]: Sound engine started")?.scene)
-        assertNull(t.onLine("[Render thread/INFO]: OpenAL initialized"))         // menu markers only lift LOADING
+        assertNull(t.onLine("[Render thread/INFO]: OpenAL initialized"))
 
         assertEquals(Scene.SINGLEPLAYER, t.onLine("[Server thread/INFO]: Starting integrated minecraft server version 1.21.11")?.scene)
         assertEquals(Place(Scene.SINGLEPLAYER, world = "My World"), t.onLine("[Server thread/INFO]: Preparing level \"My World\""))
@@ -53,12 +53,12 @@ class RichPresenceTest {
 
         assertEquals(Place(Scene.MULTIPLAYER, host = "mc.hypixel.net", port = 25565), t.onLine("[Render thread/INFO]: Connecting to mc.hypixel.net, 25565"))
         now += 5_000
-        assertNull(t.onLine("[Render thread/INFO]: Stopping worker threads"))    // logged while joining: ignored
+        assertNull(t.onLine("[Render thread/INFO]: Stopping worker threads"))
         now += 91_000
         assertEquals(Scene.MENU, t.onLine("[Render thread/INFO]: Stopping worker threads")?.scene)
 
         t.onLine("[Render thread/INFO]: Connecting to play.example.net, 25570")
-        assertEquals(Scene.MENU, t.onLine("x\n[Render thread/INFO]: Lost connection: Timed out\r\n")?.scene)   // several lines at once
+        assertEquals(Scene.MENU, t.onLine("x\n[Render thread/INFO]: Lost connection: Timed out\r\n")?.scene)
     }
 
     @Test
@@ -73,15 +73,18 @@ class RichPresenceTest {
 
         val launching = PresenceComposer.compose(PresenceInput(Scene.LAUNCHING, fabric, mods = 42))
         assertEquals("Launching Minecraft", launching.details)
-        assertEquals("Minecraft 1.21.11 · Fabric · 42 mods", launching.state)
+        assertEquals("Fabric 1.21.11", launching.state)
 
         val loading = PresenceComposer.compose(PresenceInput(Scene.LOADING, fabric))
         assertEquals("Playing Minecraft", loading.details)
-        assertTrue(loading.state.startsWith("Starting · Minecraft 1.21.11"))
+        assertEquals("Starting • Fabric 1.21.11", loading.state)
+
+        val menu = PresenceComposer.compose(PresenceInput(Scene.MENU, fabric))
+        assertEquals("Main menu • Fabric 1.21.11", menu.state)
 
         val sp = PresenceComposer.compose(PresenceInput(Scene.SINGLEPLAYER, fabric, place = Place(Scene.SINGLEPLAYER, world = "Private World")))
         assertEquals("Playing Minecraft", sp.details)
-        assertTrue(sp.state.startsWith("Singleplayer · Minecraft 1.21.11"))
+        assertEquals("Singleplayer • Fabric 1.21.11", sp.state)
         assertFalse(sp.state.contains("Private World"))
 
         val mp = PresenceComposer.compose(PresenceInput(Scene.MULTIPLAYER, fabric,
@@ -89,7 +92,7 @@ class RichPresenceTest {
             serverName = "Secret Server", serverIconUrl = "https://x/server.png",
             server = ServerPing.Status(online = 12, max = 100, versionName = null, protocol = null, motd = "Private MOTD", favicon = null)))
         assertEquals("Playing Minecraft", mp.details)
-        assertTrue(mp.state.startsWith("Multiplayer · Minecraft 1.21.11"))
+        assertEquals("Multiplayer • Fabric 1.21.11", mp.state)
         assertFalse(mp.details.contains("Secret"))
         assertFalse(mp.state.contains("secret.example.net"))
         assertFalse(mp.largeText.contains("secret.example.net"))
@@ -100,7 +103,7 @@ class RichPresenceTest {
         assertNull(mp.largeUrl)
 
         val lan = PresenceComposer.compose(PresenceInput(Scene.LAN_HOST, fabric, place = Place(Scene.LAN_HOST, world = "LAN World")))
-        assertTrue(lan.state.startsWith("Multiplayer · LAN"))
+        assertEquals("Multiplayer • Fabric 1.21.11", lan.state)
         assertFalse(lan.state.contains("LAN World"))
 
         for (scene in Scene.entries) {
@@ -163,7 +166,7 @@ class RichPresenceTest {
         Files.write(dir.resolve("servers.dat"), data)
         assertEquals("Hypixel", ServerList.find(dir, "mc.hypixel.net", 25565)?.name)
         assertNull(ServerList.find(dir.resolve("missing"), "mc.hypixel.net", 25565))
-        Files.write(dir.resolve("servers.dat"), byteArrayOf(10, 0, 0, 9, 0))   // truncated: no crash
+        Files.write(dir.resolve("servers.dat"), byteArrayOf(10, 0, 0, 9, 0))
         assertTrue(ServerList.read(dir.resolve("servers.dat")).isEmpty())
         assertEquals("[::1]".let { ServerList.splitAddress("[::1]:25600") }, "::1" to 25600)
     }
