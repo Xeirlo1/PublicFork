@@ -147,6 +147,18 @@ class PojavLayoutImportTest {
         assertEquals(31, e.visibleElements().size)
     }
 
+    @Test fun glfwKeyCatalogIncludesExtendedKeyboardKeys() {
+        assertEquals("Z", Glfw.names[Glfw.KEY_Z])
+        assertEquals("F9", Glfw.names[Glfw.KEY_F1 + 8])
+        assertEquals("F25", Glfw.names[Glfw.KEY_F1 + 24])
+        assertEquals("Num 9", Glfw.names[Glfw.KEY_KP_0 + 9])
+        assertEquals("Print", Glfw.names[283])
+        assertEquals("Pause", Glfw.names[284])
+        assertEquals("L-Super", Glfw.names[343])
+        assertEquals("Menu", Glfw.names[348])
+        assertTrue(Glfw.names.keys.all(Glfw::isValidKey))
+    }
+
     @Test fun commandScript() {
         assertEquals(listOf("/login ROHIT", "/spawn", "/say hi"), CommandScript.lines("login ROHIT\n\n# comment\n/spawn\n  say hi  ", true))
         assertEquals(listOf("hello"), CommandScript.lines("hello", false))
