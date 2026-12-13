@@ -129,6 +129,7 @@ open class ControlEditorActivity : ComponentActivity() {
         var layouts by remember { mutableStateOf(false) }
         var importing by remember { mutableStateOf(false) }
         var newMode by remember { mutableStateOf(false) }
+        var addingButton by remember { mutableStateOf(false) }
         var confirmExit by remember { mutableStateOf(false) }
         var message by remember { mutableStateOf<String?>(null) }
         var size by remember { mutableStateOf(IntSize(0, 0)) }
@@ -384,8 +385,9 @@ open class ControlEditorActivity : ComponentActivity() {
                     GroupLabel("Add")
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         GlassTile("plus", "Button", {
-                            edit { editor.add(mode, ControlElement(id = "button", label = "", x = 0.5f, y = 0.5f, actions = listOf(InputAction.Key(Glfw.KEY_SPACE)))) }
-                            selected = editor.current.elements(mode).last().id; menu = false }, Modifier.weight(1f), tint = Tint.INDIGO)
+                            addingButton = true
+                            menu = false
+                        }, Modifier.weight(1f), tint = Tint.INDIGO)
                         GlassTile("gamepad", "Joystick", {
                             edit { editor.add(mode, ControlElement(id = "stick", kind = ElementKind.JOYSTICK, x = 0.18f, y = 0.65f, widthDp = 130f, heightDp = 130f, opacity = 0.5f, joystick = JoystickConfig())) }
                             menu = false }, Modifier.weight(1f), tint = Tint.VIOLET)
@@ -444,6 +446,13 @@ open class ControlEditorActivity : ComponentActivity() {
                 onChange = { coalesce, f -> edit { editor.update(mode, id, coalesce) { f(it) } } },
                 onDuplicate = { edit { editor.duplicate(mode, id) }; editing = null },
                 onDelete = { edit { editor.delete(mode, id) }; selected = null; editing = null })
+        }
+
+        if (addingButton) KeyPicker(layout, mode, keysOnly = true, onDismiss = { addingButton = false }) { action ->
+            edit { editor.add(mode, ControlElement(id = "button", label = "", x = 0.5f, y = 0.5f, actions = listOf(action))) }
+            selected = editor.current.elements(mode).lastOrNull()?.id
+            addingButton = false
+            message = "Added \${action.describe()} button · drag to position"
         }
 
         if (layouts) LayoutsDialog(store, editor.current.id, onDismiss = { layouts = false }, onOpen = { l ->
@@ -681,10 +690,13 @@ open class ControlEditorActivity : ComponentActivity() {
                 add("Common" to k(listOf(Glfw.KEY_SPACE, Glfw.KEY_LEFT_SHIFT, Glfw.KEY_LEFT_CONTROL, Glfw.KEY_ESCAPE, Glfw.KEY_E, Glfw.KEY_Q, Glfw.KEY_F, Glfw.KEY_T, Glfw.KEY_TAB, Glfw.KEY_ENTER)))
                 add("Letters" to k(Glfw.KEY_A..Glfw.KEY_Z))
                 add("Numbers" to k(Glfw.KEY_0..Glfw.KEY_9))
-                add("Function" to k(Glfw.KEY_F1..Glfw.KEY_F12))
-                add("Modifiers" to k(listOf(Glfw.KEY_LEFT_SHIFT, Glfw.KEY_RIGHT_SHIFT, Glfw.KEY_LEFT_CONTROL, Glfw.KEY_RIGHT_CONTROL, Glfw.KEY_LEFT_ALT, Glfw.KEY_RIGHT_ALT, Glfw.KEY_CAPS_LOCK)))
+                add("Function" to k(Glfw.KEY_F1..(Glfw.KEY_F1 + 24)))
+                add("Numpad" to k(Glfw.KEY_KP_0..336))
+                add("System" to k(281..284))
+                add("Modifiers" to k(listOf(Glfw.KEY_LEFT_SHIFT, Glfw.KEY_RIGHT_SHIFT, Glfw.KEY_LEFT_CONTROL, Glfw.KEY_RIGHT_CONTROL, Glfw.KEY_LEFT_ALT, Glfw.KEY_RIGHT_ALT, 343, 347, Glfw.KEY_CAPS_LOCK, 282)))
                 add("Navigation" to k(listOf(Glfw.KEY_UP, Glfw.KEY_DOWN, Glfw.KEY_LEFT, Glfw.KEY_RIGHT, Glfw.KEY_PAGE_UP, Glfw.KEY_PAGE_DOWN, Glfw.KEY_HOME, Glfw.KEY_END, Glfw.KEY_INSERT, Glfw.KEY_DELETE, Glfw.KEY_BACKSPACE)))
-                add("Symbols" to k(listOf(Glfw.KEY_MINUS, Glfw.KEY_EQUAL, Glfw.KEY_LEFT_BRACKET, Glfw.KEY_RIGHT_BRACKET, Glfw.KEY_BACKSLASH, Glfw.KEY_SEMICOLON, Glfw.KEY_APOSTROPHE, Glfw.KEY_COMMA, Glfw.KEY_PERIOD, Glfw.KEY_SLASH, Glfw.KEY_GRAVE)))
+                add("Symbols" to k(listOf(Glfw.KEY_APOSTROPHE, Glfw.KEY_COMMA, Glfw.KEY_MINUS, Glfw.KEY_PERIOD, Glfw.KEY_SLASH, Glfw.KEY_SEMICOLON, Glfw.KEY_EQUAL, Glfw.KEY_LEFT_BRACKET, Glfw.KEY_BACKSLASH, Glfw.KEY_RIGHT_BRACKET, Glfw.KEY_GRAVE, 330, 331, 332, 333, 334, 335, 336)))
+                add("All keys" to keys.sorted().map { InputAction.Key(it) })
                 if (!keysOnly) add("Launcher" to (listOf(InputAction.ShowKeyboard, InputAction.ToggleOverlay, InputAction.ToggleRecording, InputAction.LauncherMenu, InputAction.ToggleVirtualMouse, InputAction.Command("spawn", true)) +
                     layout.modes.keys.filter { it != mode }.map { InputAction.SwitchMode(it) }))
             }
