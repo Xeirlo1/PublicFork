@@ -203,12 +203,12 @@ object PresenceComposer {
         val version = info?.minecraftVersion?.takeIf { it.isNotBlank() } ?: ""
         val loader = PresenceInfo.loaderLabel(info?.loader.orEmpty())
         val versionLabel = buildList {
-            if (version.isNotEmpty()) add("Minecraft $version")
+            if (version.isNotEmpty()) add(version)
             if (loader.isNotEmpty()) add(loader)
             if (input.mods > 0 && info?.loader.orEmpty().isNotEmpty() && info?.loader != "optifine") {
                 add("${input.mods} ${if (input.mods == 1) "mod" else "mods"}")
             }
-        }.joinToString(" · ").ifEmpty { "Minecraft" }
+        }.joinToString(" • ").ifEmpty { "Minecraft" }
 
         val details: String
         val state: String
@@ -224,26 +224,27 @@ object PresenceComposer {
             }
             Scene.LOADING -> {
                 details = "Playing Minecraft"
-                state = "Starting · $versionLabel"
+                state = "$versionLabel • Starting"
             }
             Scene.MENU -> {
                 details = "Playing Minecraft"
-                state = "Main menu · $versionLabel"
+                state = "$versionLabel • Main menu"
             }
             Scene.SINGLEPLAYER -> {
                 details = "Playing Minecraft"
-                state = "Singleplayer · $versionLabel"
+                state = "$versionLabel • Singleplayer"
             }
             Scene.LAN_HOST -> {
                 details = "Playing Minecraft"
-                state = "Multiplayer · LAN · $versionLabel"
+                state = "$versionLabel • LAN Multiplayer"
             }
             Scene.MULTIPLAYER -> {
                 details = "Playing Minecraft"
-                state = "Multiplayer · $versionLabel"
+                state = "$versionLabel • Multiplayer"
             }
         }
-        val finalState = if (input.away && input.scene !in setOf(Scene.HOME, Scene.LAUNCHING)) "Away · $state" else state
+        // Keep the activity text clean; do not prepend an "Away" label.
+        val finalState = state
         val smallText = if (loader.isNotEmpty()) loader else "Minecraft"
         return PresenceSpec(
             name = APP_NAME,
