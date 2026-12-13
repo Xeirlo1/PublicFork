@@ -105,6 +105,15 @@ jobs:
             tools/natives34/build.sh package "payload-$ABI" payload "$ABI"
           done
 
+      - name: Build Android extras (Bionic JNA dispatch + version-matched LWJGL VMA)
+        env:
+          JOBS: 4
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
+          for ABI in arm64-v8a armeabi-v7a; do
+            tools/natives/build_extras.sh "$ABI" "payload/bundled/$ABI"
+          done
+
       - name: Install generated bundles into app assets
         run: |
           for ABI in arm64-v8a armeabi-v7a; do
