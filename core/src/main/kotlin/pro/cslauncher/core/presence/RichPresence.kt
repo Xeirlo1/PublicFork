@@ -203,12 +203,9 @@ object PresenceComposer {
         val version = info?.minecraftVersion?.takeIf { it.isNotBlank() } ?: ""
         val loader = PresenceInfo.loaderLabel(info?.loader.orEmpty())
         val versionLabel = buildList {
-            if (version.isNotEmpty()) add(version)
             if (loader.isNotEmpty()) add(loader)
-            if (input.mods > 0 && info?.loader.orEmpty().isNotEmpty() && info?.loader != "optifine") {
-                add("${input.mods} ${if (input.mods == 1) "mod" else "mods"}")
-            }
-        }.joinToString(" • ").ifEmpty { "Minecraft" }
+            if (version.isNotEmpty()) add(version)
+        }.joinToString(" ").ifEmpty { "Minecraft" }
 
         val details: String
         val state: String
@@ -224,23 +221,23 @@ object PresenceComposer {
             }
             Scene.LOADING -> {
                 details = "Playing Minecraft"
-                state = "$versionLabel • Starting"
+                state = "Starting • $versionLabel"
             }
             Scene.MENU -> {
                 details = "Playing Minecraft"
-                state = "$versionLabel • Main menu"
+                state = "Main menu • $versionLabel"
             }
             Scene.SINGLEPLAYER -> {
                 details = "Playing Minecraft"
-                state = "$versionLabel • Singleplayer"
+                state = "Singleplayer • $versionLabel"
             }
             Scene.LAN_HOST -> {
                 details = "Playing Minecraft"
-                state = "$versionLabel • LAN Multiplayer"
+                state = "Multiplayer • $versionLabel"
             }
             Scene.MULTIPLAYER -> {
                 details = "Playing Minecraft"
-                state = "$versionLabel • Multiplayer"
+                state = "Multiplayer • $versionLabel"
             }
         }
         // Keep the activity text clean; do not prepend an "Away" label.
