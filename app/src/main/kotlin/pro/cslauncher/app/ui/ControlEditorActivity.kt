@@ -8,6 +8,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Base64
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -145,7 +148,7 @@ open class ControlEditorActivity : ComponentActivity() {
                 .onSuccess { message = "Layout exported" }.onFailure { message = "Export failed: ${it.message}" }
         }
         val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.also { require(it.length < 1_000_000) { "File too large" } } }
+            if (uri != null) runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.also { require(it.length < 8_000_000) { "File too large" } } }
                 .mapCatching { store.importWithReport(it, displayName(uri)) }
                 .onSuccess { r ->
                     val l = r.layout
@@ -478,6 +481,18 @@ open class ControlEditorActivity : ComponentActivity() {
                                  onChange: (Boolean, (ControlElement) -> ControlElement) -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
         var pickSlot by remember { mutableStateOf<Int?>(null) }
         var pickJoy by remember { mutableStateOf<String?>(null) }
+        val context = LocalContext.current
+        val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) runCatching {
+                val mime = context.contentResolver.getType(uri) ?: "image/png"
+                require(mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif")) { "Choose a PNG, JPEG, WebP or GIF image" }
+                val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+                require(bytes.isNotEmpty() && bytes.size <= 4 * 1024 * 1024) { "Image must be 4 MB or smaller" }
+                "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            }.onSuccess { data ->
+                onChange(false) { it.copy(customIcon = data, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) }
+            }.onFailure { Toast.makeText(context, it.message ?: "Could not load image", Toast.LENGTH_SHORT).show() }
+        }
         val title = when { e.drawer != null -> "Edit drawer"; e.kind == ElementKind.BUTTON -> "Edit button"; e.kind == ElementKind.JOYSTICK -> "Edit joystick"; e.kind == ElementKind.FPS -> "Edit FPS counter"; else -> "Edit touchpad" }
         Dialog(
             onDismissRequest = onDismiss,
@@ -510,6 +525,8 @@ open class ControlEditorActivity : ComponentActivity() {
                     AppTextField(e.label, { v -> onChange(true) { it.copy(label = v.take(24)) } }, "Label", placeholder = "empty = key names")
                     if (e.kind == ElementKind.FPS) {
                         ChoiceRow("Style", FpsStyle.entries, e.fpsStyle ?: FpsStyle.CLASSIC, label = { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { st -> onChange(false) { it.copy(fpsStyle = st) } }
+                        SliderRow("Text size", e.fpsTextSize, 0f..48f, format = { if (it < 1f) "Auto" else "${it.toInt()} sp" }) { v -> onChange(true) { it.copy(fpsTextSize = if (v < 1f) 0f else v) } }
+                        SwitchRow("Show FPS label", null, e.fpsShowUnit) { v -> onChange(false) { it.copy(fpsShowUnit = v) } }
                     }
                     if (e.drawer != null) {
                         ChoiceRow("Opens", DrawerOrientation.entries, e.drawer!!.orientation, label = { when (it) { DrawerOrientation.DOWN -> "Down"; DrawerOrientation.UP -> "Up"; DrawerOrientation.LEFT -> "Left"; DrawerOrientation.RIGHT -> "Right"; DrawerOrientation.FREE -> "Free" } }) { o ->
@@ -565,6 +582,15 @@ open class ControlEditorActivity : ComponentActivity() {
                 }
                 // ---- how it looks
                 Column(Modifier.weight(1f)) {
+                    if (e.kind == ElementKind.BUTTON) {
+                        GroupLabel("Button image")
+                        GlassButton("Choose image", { iconPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif")) },
+                            Modifier.fillMaxWidth(), icon = "image", height = 32.dp, fontSize = 10.sp)
+                        if (e.customIcon != null || e.iconType != 0) {
+                            GlassButton("Remove image", { onChange(false) { it.copy(customIcon = null, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) } },
+                                Modifier.fillMaxWidth(), enabled = true, icon = "trash", height = 30.dp, fontSize = 10.sp)
+                        }
+                    }
                     SliderRow("Width", e.widthDp, 24f..320f, format = { "${it.toInt()} dp" }) { v -> onChange(true) { it.copy(widthDp = v) } }
                     SliderRow("Height", e.heightDp, 24f..320f, format = { "${it.toInt()} dp" }) { v -> onChange(true) { it.copy(heightDp = v) } }
                     SliderRow("Opacity", e.opacity, 0f..1f, format = { "${(it * 100).toInt()}%" }) { v -> onChange(true) { it.copy(opacity = v) } }
