@@ -119,20 +119,7 @@ open class ControlEditorActivity : ComponentActivity() {
         // Small editor-only previews for imported or newly selected embedded CS Plus images.
         val iconPreviews = remember(layout, mode) {
             layout.elements(mode).mapNotNull { el ->
-                val data = el.customIcon ?: return@mapNotNull null
-                runCatching {
-                    val comma = data.indexOf(',')
-                    require(comma >= 0 && data.length <= 6 * 1024 * 1024)
-                    val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
-                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                    require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192)
-                    var sample = 1
-                    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 256) sample *= 2
-                    val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
-                        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
-                    bitmap?.let { el.id to it }
-                }.getOrNull()
+                el.customIcon?.let { data -> decodeControlImagePreview(data)?.let { el.id to it } }
             }.toMap()
         }
         var selected by remember { mutableStateOf<String?>(null) }
@@ -777,6 +764,46 @@ open class ControlEditorActivity : ComponentActivity() {
 }
 
 private val SWATCHES = listOf(0xFF1E1E26, 0xFF30343D, 0xFF4A4F5C, 0xFFC5CBD5, 0xFFFFFFFF, 0xFF2E7D32, 0xFF1565C0, 0xFF6A1B9A, 0xFFC62828, 0xFFEF6C00, 0xFFF9A825, 0xFF00838F)
+private fun decodeControlImagePreview(data: String): android.graphics.Bitmap? = runCatching {
+    val comma = data.indexOf(',')
+    require(comma >= 0 && data.length <= 6 * 1024 * 1024)
+    val mime = data.substringAfter("data:").substringBefore(';').lowercase()
+    val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
+    when (mime) {
+        "image/svg+xml" -> {
+            val svg = com.caverock.androidsvg.SVG.getFromInputStream(java.io.ByteArrayInputStream(bytes))
+            var w = svg.documentWidth; var h = svg.documentHeight
+            if (w <= 0f || h <= 0f) {
+                val box = svg.documentViewBox
+                if (box != null && box.width() > 0f && box.height() > 0f) { w = box.width(); h = box.height() }
+                else { w = 256f; h = 256f }
+            }
+            val scale = minOf(256f / w, 256f / h, 1f)
+            val bitmap = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceIn(1, 256), (h * scale).toInt().coerceIn(1, 256), android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            svg.documentWidth = bitmap.width.toFloat(); svg.documentHeight = bitmap.height.toFloat()
+            svg.renderToCanvas(canvas)
+            bitmap
+        }
+        "image/gif" -> {
+            val movie = android.graphics.Movie.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            val w = movie.width().coerceAtLeast(1); val h = movie.height().coerceAtLeast(1)
+            val scale = minOf(256f / w, 256f / h, 1f)
+            val bitmap = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap); canvas.scale(scale, scale); movie.setTime(0); movie.draw(canvas, 0f, 0f)
+            bitmap
+        }
+        else -> {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 256) sample *= 2
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+        }
+    }
+}.getOrNull()
+
 
 /** Same editor, translucent, in the game process: edits are applied to the running game when saved. */
 class ControlEditorOverlayActivity : ControlEditorActivity() {
