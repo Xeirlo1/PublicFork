@@ -32,6 +32,56 @@ public class HostAgentTest implements Opcodes {
         }
     }
 
+    /** Minimal intermediary BufferBuilder stand-in with the 1.21.11 lineWidth signature. */
+    static byte[] bufferBuilderWithLineWidth() {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        cw.visit(V1_8, ACC_PUBLIC, "net/minecraft/class_287", null, "java/lang/Object",
+                new String[] {"net/minecraft/class_4588"});
+        cw.visitField(ACC_PUBLIC, "writes", "I", null, null).visitEnd();
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0); mv.visitEnd();
+        mv = cw.visitMethod(ACC_PUBLIC, "method_75298", "(F)Lnet/minecraft/class_4588;", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitInsn(DUP);
+        mv.visitFieldInsn(GETFIELD, "net/minecraft/class_287", "writes", "I");
+        mv.visitInsn(ICONST_1);
+        mv.visitInsn(IADD);
+        mv.visitFieldInsn(PUTFIELD, "net/minecraft/class_287", "writes", "I");
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitInsn(ARETURN);
+        mv.visitMaxs(0, 0); mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    static byte[] vertexConsumerInterface() {
+        ClassWriter cw = new ClassWriter(0);
+        cw.visit(V1_8, ACC_PUBLIC | ACC_INTERFACE | ACC_ABSTRACT, "net/minecraft/class_4588",
+                null, "java/lang/Object", null);
+        cw.visitMethod(ACC_PUBLIC | ACC_ABSTRACT, "method_75298",
+                "(F)Lnet/minecraft/class_4588;", null, null).visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    @Test public void arm32LineWidthWorkaroundSkipsOnlyTheUnsafeOptionalWrite() throws Exception {
+        byte[] patched = HostAgent.patchArm32BufferBuilderLineWidth(bufferBuilderWithLineWidth());
+        assertNotNull("1.21.11 intermediary BufferBuilder should be recognised", patched);
+        Loader loader = new Loader();
+        loader.classes.put("net.minecraft.class_4588", vertexConsumerInterface());
+        loader.classes.put("net.minecraft.class_287", patched);
+        Class<?> type = loader.loadClass("net.minecraft.class_287");
+        Object builder = type.getConstructor().newInstance();
+        Object returned = type.getMethod("method_75298", float.class).invoke(builder, 2.0f);
+        assertSame(builder, returned);
+        assertEquals("line-width attribute write must be bypassed", 0, type.getField("writes").getInt(builder));
+    }
+
     @Test public void vulkanCleanupUsesOldSemaphoreCountWhenSwapchainGrowsOrShrinks() throws Exception {
         String name = "net.vulkanmod.vulkan.Renderer";
         byte[] original;
