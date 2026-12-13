@@ -452,7 +452,7 @@ open class ControlEditorActivity : ComponentActivity() {
             edit { editor.add(mode, ControlElement(id = "button", label = "", x = 0.5f, y = 0.5f, actions = listOf(action))) }
             selected = editor.current.elements(mode).lastOrNull()?.id
             addingButton = false
-            message = "Added \${action.describe()} button · drag to position"
+            message = "Added ${action.describe()} button · drag to position"
         }
 
         if (layouts) LayoutsDialog(store, editor.current.id, onDismiss = { layouts = false }, onOpen = { l ->
