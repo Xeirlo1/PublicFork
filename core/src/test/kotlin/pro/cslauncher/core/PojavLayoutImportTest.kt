@@ -59,6 +59,25 @@ class PojavLayoutImportTest {
         assertEquals(l, again)
     }
 
+    @Test fun csPlusPresetProvidesTheOriginalDefaultControlSet() {
+        val layout = DefaultLayouts.csPlus()
+        assertEquals("CS Plus", layout.name)
+        assertEquals(16, layout.elements("game").size)
+        assertEquals(listOf(InputAction.ShowKeyboard), el(layout, "Keyboard").actions)
+        assertEquals(listOf(InputAction.ToggleOverlay), el(layout, "GUI").actions)
+        assertEquals(listOf(InputAction.ToggleVirtualMouse), el(layout, "Mouse").actions)
+        assertEquals(listOf(InputAction.Key(Glfw.KEY_W)), el(layout, "W").actions)
+        assertEquals(listOf(InputAction.Key(Glfw.KEY_SPACE)), el(layout, "JUMP").actions)
+        assertEquals(ButtonBehavior.TOGGLE, el(layout, "SHIFT").behavior)
+        assertTrue(ControlLayoutCodec.validate(layout).isEmpty(), ControlLayoutCodec.validate(layout).toString())
+        assertEquals(layout, ControlLayoutCodec.decode(ControlLayoutCodec.encode(layout)))
+        val geometry = Geometry(2400, 1080, 2.75f)
+        for (element in layout.elements("game")) {
+            val rect = geometry.rectOf(element)
+            assertTrue(rect.left >= 0f && rect.top >= 0f && rect.right <= 2400f && rect.bottom <= 1080f, element.label)
+        }
+    }
+
     @Test fun importsCsPlusButtonImagesAndFpsAppearance() {
         val json = """{"version":9,"mControlDataList":[
             {"name":"PNG","keycodes":[87],"dynamicX":"100","dynamicY":"100","width":50,"height":50,
