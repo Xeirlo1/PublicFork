@@ -59,6 +59,53 @@ class PojavLayoutImportTest {
         assertEquals(l, again)
     }
 
+    @Test fun csPlusPresetProvidesTheOriginalDefaultControlSet() {
+        val layout = DefaultLayouts.csPlus()
+        assertEquals("CS Plus", layout.name)
+        assertEquals(16, layout.elements("game").size)
+        assertEquals(listOf(InputAction.ShowKeyboard), el(layout, "Keyboard").actions)
+        assertEquals(listOf(InputAction.ToggleOverlay), el(layout, "GUI").actions)
+        assertEquals(listOf(InputAction.ToggleVirtualMouse), el(layout, "Mouse").actions)
+        assertEquals(listOf(InputAction.Key(Glfw.KEY_W)), el(layout, "W").actions)
+        assertEquals(listOf(InputAction.Key(Glfw.KEY_SPACE)), el(layout, "JUMP").actions)
+        assertEquals(ButtonBehavior.TOGGLE, el(layout, "SHIFT").behavior)
+        assertTrue(ControlLayoutCodec.validate(layout).isEmpty(), ControlLayoutCodec.validate(layout).toString())
+        assertEquals(layout, ControlLayoutCodec.decode(ControlLayoutCodec.encode(layout)))
+        val geometry = Geometry(2400, 1080, 2.75f)
+        for (element in layout.elements("game")) {
+            val rect = geometry.rectOf(element)
+            assertTrue(rect.left >= 0f && rect.top >= 0f && rect.right <= 2400f && rect.bottom <= 1080f, element.label)
+        }
+    }
+
+    @Test fun importsCsPlusButtonImagesAndFpsAppearance() {
+        val json = """{"version":9,"mControlDataList":[
+            {"name":"PNG","keycodes":[87],"dynamicX":"100","dynamicY":"100","width":50,"height":50,
+             "customIcon":"data:image/png;base64,AAAA"},
+            {"name":"FILE","keycodes":[69],"dynamicX":"200","dynamicY":"100","width":50,"height":50,
+             "iconType":1,"iconPath":"/storage/emulated/0/controls/icon.webp","iconTint":-1},
+            {"name":"ATLAS","keycodes":[70],"dynamicX":"300","dynamicY":"100","width":50,"height":50,
+             "iconType":2,"atlasSource":"widgets.png","atlasRect":[0,0,16,16]},
+            {"name":"FPS","keycodes":[-11],"dynamicX":"400","dynamicY":"100","width":50,"height":50,
+             "fpsTextSize":18,"fpsShowUnit":false}
+        ]}"""
+        val layout = import(json).layout
+        val png = el(layout, "PNG")
+        assertEquals("data:image/png;base64,AAAA", png.customIcon)
+        val file = el(layout, "FILE")
+        assertEquals(1, file.iconType)
+        assertEquals("/storage/emulated/0/controls/icon.webp", file.iconPath)
+        assertEquals(0xFFFFFFFFL, file.iconTint)
+        val atlas = el(layout, "ATLAS")
+        assertEquals(2, atlas.iconType)
+        assertEquals("widgets.png", atlas.atlasSource)
+        assertEquals(listOf(0, 0, 16, 16), atlas.atlasRect)
+        val fps = el(layout, "FPS")
+        assertEquals(18f, fps.fpsTextSize)
+        assertFalse(fps.fpsShowUnit)
+        assertEquals(layout, ControlLayoutCodec.decode(ControlLayoutCodec.encode(layout)))
+    }
+
     @Test fun dynamicPositionsMatchTheFormulas() {
         val l = import(fixture).layout
         val w = el(l, "HIT")

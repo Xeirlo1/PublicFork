@@ -90,7 +90,15 @@ object PojavLayoutImporter {
         else strokeW *= c.scaledAt / 100f
         val cornerPct = if (c.version == 1) (if (o.bool("isRound") == true) 35f else 0f) else (o.num("cornerRadius") ?: 0.0).toFloat()
         val inGame = o.bool("displayInGame") ?: true; val inMenu = o.bool("displayInMenu") ?: true
-        o.str("bitmapTag")?.takeIf { it.isNotBlank() }?.let { c.notes += "Button images (bitmapTag) are not supported; their labels are shown instead" }
+        o.str("bitmapTag")?.takeIf { it.isNotBlank() }?.let { c.notes += "Legacy bitmapTag images are not supported; use CS Plus customIcon or iconType assets" }
+        val customIcon = o.str("customIcon")?.takeIf { it.startsWith("data:image/") && it.length <= 6 * 1024 * 1024 }
+        if (o.str("customIcon") != null && customIcon == null) c.notes += "A custom image was skipped because it was invalid or too large"
+        val iconType = (o.num("iconType") ?: 0.0).toInt().coerceIn(0, 2)
+        val iconPath = o.str("iconPath")?.takeIf { it.length <= 2048 }
+        val atlasSource = o.str("atlasSource")?.takeIf { Regex("^[A-Za-z0-9_.-]{1,64}$").matches(it) }
+        val atlasRect = o.arr("atlasRect").mapNotNull { (it as? JsonPrimitive)?.intOrNull }.takeIf { it.size == 4 }
+        if (iconType == 1 && iconPath == null) c.notes += "An external button image has no usable file path"
+        if (iconType == 2 && (atlasSource == null || atlasRect == null)) c.notes += "A Minecraft atlas image is missing its source or rectangle"
 
         val actions = ArrayList<InputAction>()
         var kind = ElementKind.BUTTON
@@ -134,6 +142,14 @@ object PojavLayoutImporter {
             strokeArgb = if (strokeW > 0f) strokeColor else null, strokeWidthDp = strokeW.coerceIn(0f, 32f),
             passThrough = o.bool("passThruEnabled") == true,
             fpsStyle = fps,
+            customIcon = customIcon,
+            iconType = iconType,
+            iconPath = iconPath,
+            atlasSource = atlasSource,
+            atlasRect = atlasRect,
+            iconTint = argb(o["iconTint"]),
+            fpsTextSize = (o.num("fpsTextSize") ?: 0.0).toFloat().coerceIn(0f, 96f),
+            fpsShowUnit = o.bool("fpsShowUnit") ?: true,
         )
         return withFallbackCentre(el, c)
     }

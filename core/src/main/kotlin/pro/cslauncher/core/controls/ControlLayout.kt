@@ -89,6 +89,15 @@ import pro.cslauncher.core.util.*
     /** Child of the drawer with this id; hidden until the drawer is opened. */
     val parentId: String? = null,
     val fpsStyle: FpsStyle? = null,
+    /** CS Plus foreground image: a data URI, external file, or Minecraft GUI atlas sprite. */
+    val customIcon: String? = null,
+    val iconType: Int = 0,
+    val iconPath: String? = null,
+    val atlasSource: String? = null,
+    val atlasRect: List<Int>? = null,
+    val iconTint: Long? = null,
+    val fpsTextSize: Float = 0f,
+    val fpsShowUnit: Boolean = true,
 ) {
     val isDynamic get() = !dynamicX.isNullOrBlank() && !dynamicY.isNullOrBlank()
     /** Controls that stay on screen while the overlay is hidden, so it can always be brought back. */
@@ -162,6 +171,12 @@ object ControlLayoutCodec {
                 if (e.drawer != null && e.parentId != null) add("${e.id}: a drawer cannot be inside another drawer")
                 if (e.opacity !in 0f..1f) add("${e.id}: opacity out of range")
                 if (e.label.length > 24) add("${e.id}: label too long")
+                if (e.customIcon != null && (!e.customIcon.startsWith("data:image/") || e.customIcon.length > 6 * 1024 * 1024)) add("${e.id}: invalid or oversized custom image")
+                if (e.iconType !in 0..2) add("${e.id}: unsupported icon type")
+                if (e.iconPath != null && e.iconPath.length > 2048) add("${e.id}: icon path too long")
+                if (e.atlasSource != null && !Regex("^[A-Za-z0-9_.-]{1,64}$").matches(e.atlasSource)) add("${e.id}: invalid atlas source")
+                if (e.atlasRect != null && (e.atlasRect.size != 4 || e.atlasRect[0] < 0 || e.atlasRect[1] < 0 || e.atlasRect[2] <= 0 || e.atlasRect[3] <= 0)) add("${e.id}: invalid atlas rectangle")
+                if (e.fpsTextSize !in 0f..96f) add("${e.id}: FPS text size out of range")
                 if (e.kind == ElementKind.JOYSTICK && e.joystick == null) add("${e.id}: joystick without configuration")
                 e.joystick?.let { j -> if (j.deadZone !in 0f..0.9f) add("${e.id}: dead zone out of range"); listOf(j.forward, j.back, j.left, j.right).filterNot(Glfw::isValidKey).forEach { add("${e.id}: invalid key $it") } }
                 e.requiresModifier?.let { if (!Glfw.isValidKey(it)) add("${e.id}: invalid modifier key") }
@@ -267,5 +282,53 @@ object DefaultLayouts {
             mouse("pick", "Pick", 0.70f, 0.42f, Glfw.MOUSE_MIDDLE, 48f) + menuRow + hotbar()), "inventory" to inventoryMode, "chat" to chatMode))
     fun controllerHybrid() = ControlLayout(id = "controller-hybrid", name = "Controller Hybrid",
         modes = mapOf("game" to (menuRow + hotbar()), "inventory" to inventoryMode, "chat" to chatMode))
-    fun all() = listOf(defaultTouch(), compact(), pvp(), creative(), controllerHybrid())
+
+    /**
+     * The classic CS Launcher Plus default touch layout, mapped from its public CustomControls defaults.
+     * Dynamic positions keep the original edge/spacing behaviour across phone aspect ratios.
+     */
+    fun csPlus(): ControlLayout {
+        val m = "\$" + "{margin}"
+        val w = "\$" + "{width}"
+        val h = "\$" + "{height}"
+        val b = "\$" + "{bottom}"
+        val sh = "\$" + "{screen_height}"
+        val right = "\$" + "{right}"
+        fun button(id: String, label: String, width: Float, height: Float, x: String, y: String,
+                   actions: List<InputAction>, behavior: ButtonBehavior = ButtonBehavior.HOLD) =
+            ControlElement(
+                id = id, label = label, x = 0.5f, y = 0.5f, widthDp = width, heightDp = height,
+                opacity = 1f, cornerRadius = 0f, colorArgb = 0x4D000000L,
+                actions = actions, behavior = behavior, dynamicX = x, dynamicY = y,
+            )
+        val elements = listOf(
+            button("keyboard", "Keyboard", 80f, 30f, "$m * 3 + $w * 2", m,
+                listOf(InputAction.ShowKeyboard), ButtonBehavior.TAP),
+            button("gui", "GUI", 50f, 50f, m, "$b - $m",
+                listOf(InputAction.ToggleOverlay), ButtonBehavior.TAP),
+            button("primary", "PRI", 50f, 50f, m, "$sh - $m * 3 - $h * 3",
+                listOf(InputAction.Mouse(Glfw.MOUSE_LEFT))),
+            button("secondary", "SEC", 50f, 50f, "$m * 3 + $w * 2", "$sh - $m * 3 - $h * 3",
+                listOf(InputAction.Mouse(Glfw.MOUSE_RIGHT))),
+            button("virtual-mouse", "Mouse", 80f, 30f, right, m,
+                listOf(InputAction.ToggleVirtualMouse), ButtonBehavior.TAP),
+            button("debug", "F3", 80f, 30f, m, m, listOf(InputAction.Key(Glfw.KEY_F3)), ButtonBehavior.TAP),
+            button("chat", "T", 80f, 30f, "$m * 2 + $w", m, listOf(InputAction.Key(Glfw.KEY_T)), ButtonBehavior.TAP),
+            button("players", "TAB", 80f, 30f, "$m * 4 + $w * 3", m, listOf(InputAction.Key(Glfw.KEY_TAB)), ButtonBehavior.TAP),
+            button("perspective", "F5", 80f, 30f, m, "$h + $m", listOf(InputAction.Key(Glfw.KEY_F5)), ButtonBehavior.TAP),
+            button("forward", "W", 50f, 50f, "$m * 2 + $w", "$b - $m * 3 - $h * 2", listOf(InputAction.Key(Glfw.KEY_W))),
+            button("left", "A", 50f, 50f, m, "$b - $m * 2 - $h", listOf(InputAction.Key(Glfw.KEY_A))),
+            button("back", "S", 50f, 50f, "$m * 2 + $w", "$b - $m", listOf(InputAction.Key(Glfw.KEY_S))),
+            button("right", "D", 50f, 50f, "$m * 3 + $w * 2", "$b - $m * 2 - $h", listOf(InputAction.Key(Glfw.KEY_D))),
+            button("inventory", "E", 50f, 50f, "$m * 3 + $w * 2", "$b - $m", listOf(InputAction.Key(Glfw.KEY_E)), ButtonBehavior.TAP),
+            button("sneak", "SHIFT", 50f, 50f, "$m * 2 + $w", "$sh - $m * 2 - $h * 2",
+                listOf(InputAction.Key(Glfw.KEY_LEFT_SHIFT)), ButtonBehavior.TOGGLE),
+            button("jump", "JUMP", 50f, 50f, "$right - $m * 2 - $w", "$b - $m * 2 - $h",
+                listOf(InputAction.Key(Glfw.KEY_SPACE))),
+        )
+        return ControlLayout(id = "cs-plus", name = "CS Plus", modes = mapOf("game" to elements), autoModes = false)
+    }
+
+    // Make the CS Plus preset the first/default starting point for newly created layouts.
+    fun all() = listOf(csPlus(), defaultTouch(), compact(), pvp(), creative(), controllerHybrid())
 }

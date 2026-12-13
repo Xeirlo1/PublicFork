@@ -215,7 +215,7 @@ class GameActivity : ComponentActivity(), SurfaceHolder.Callback, NativeBridge.L
         // On Android 14+ keep the rendering surface while the view remains attached, even when hidden.
         // This helps avoid surface loss on background/return; the OS may still detach it or kill the process.
         if (Build.VERSION.SDK_INT >= 34) SurfaceLifecycle34.keep(surface)
-        overlay = TouchOverlayView(this, engine, cursor)
+        overlay = TouchOverlayView(this, engine, cursor, File(plan.workingDir))
         overlay.textEditorEnabled = false
         overlay.dismissKeyboard = { hideGameKeyboard() }
         overlay.pointerCaptureChanged = { pointerMotion.reset() }

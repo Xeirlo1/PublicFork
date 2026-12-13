@@ -8,6 +8,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Base64
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -32,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,6 +116,12 @@ open class ControlEditorActivity : ComponentActivity() {
         var version by remember { mutableIntStateOf(0) }
         val layout = remember(version, editor) { editor.current }
         var mode by remember { mutableStateOf(initial.defaultMode) }
+        // Small editor-only previews for imported or newly selected embedded CS Plus images.
+        val iconPreviews = remember(layout, mode) {
+            layout.elements(mode).mapNotNull { el ->
+                el.customIcon?.let { data -> decodeControlImagePreview(data)?.let { el.id to it } }
+            }.toMap()
+        }
         var selected by remember { mutableStateOf<String?>(null) }
         var editing by remember { mutableStateOf<String?>(null) }
         var grid by remember { mutableStateOf(false) }
@@ -145,7 +154,7 @@ open class ControlEditorActivity : ComponentActivity() {
                 .onSuccess { message = "Layout exported" }.onFailure { message = "Export failed: ${it.message}" }
         }
         val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.also { require(it.length < 1_000_000) { "File too large" } } }
+            if (uri != null) runCatching { contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }.also { require(it.length < 8_000_000) { "File too large" } } }
                 .mapCatching { store.importWithReport(it, displayName(uri)) }
                 .onSuccess { r ->
                     val l = r.layout
@@ -228,6 +237,7 @@ open class ControlEditorActivity : ComponentActivity() {
                     }
                 }
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF0F1F5.toInt(); textSize = 11 * density; textAlign = android.graphics.Paint.Align.CENTER; typeface = mono }
+                val iconPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
                 val rects = rectsOf(layout)
                 layout.elements(mode).forEach { e ->
                     val r = rects[e.id] ?: geo.rectOf(e); val isSel = e.id == selected
@@ -269,44 +279,46 @@ open class ControlEditorActivity : ComponentActivity() {
                         e.kind == ElementKind.JOYSTICK -> ""
                         else -> e.kind.name.lowercase()
                     }.let { if (e.drawer != null) "$it ▾" else it }
-                    paint.textSize = minOf(11 * geo.density, r.height * 0.45f).coerceAtLeast(6 * density)
-                    paint.measureText(text).let { tw -> if (tw > r.width * 0.9f && tw > 0f) paint.textSize = (paint.textSize * r.width * 0.9f / tw).coerceAtLeast(6 * density) }
-                    drawContext.canvas.nativeCanvas.drawText(text, r.cx, r.cy - (paint.descent() + paint.ascent()) / 2, paint)
+                    val preview = iconPreviews[e.id]
+                    if (preview != null) {
+                        val maxW = r.width * 0.72f; val maxH = r.height * 0.72f
+                        val scale = minOf(maxW / preview.width, maxH / preview.height)
+                        val w = preview.width * scale; val h = preview.height * scale
+                        val dst = android.graphics.RectF(r.cx - w / 2f, r.cy - h / 2f, r.cx + w / 2f, r.cy + h / 2f)
+                        iconPaint.alpha = (e.opacity.coerceIn(0f, 1f) * 255).toInt()
+                        drawContext.canvas.nativeCanvas.drawBitmap(preview, null, dst, iconPaint)
+                    } else {
+                        paint.textSize = minOf(11 * geo.density, r.height * 0.45f).coerceAtLeast(6 * density)
+                        paint.measureText(text).let { tw -> if (tw > r.width * 0.9f && tw > 0f) paint.textSize = (paint.textSize * r.width * 0.9f / tw).coerceAtLeast(6 * density) }
+                        drawContext.canvas.nativeCanvas.drawText(text, r.cx, r.cy - (paint.descent() + paint.ascent()) / 2, paint)
+                    }
                     if (isSel) { drawCircle(Color.White, 9 * density, Offset(r.right, r.bottom)); drawCircle(Color(0xFF328CC4), 6 * density, Offset(r.right, r.bottom)) }
                 }
             }
 
-            // Light, compact tool dock keeps the game preview visible and actions reachable on phones.
-            Row(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 10.dp, vertical = 7.dp).widthIn(max = 720.dp).fillMaxWidth()
-                .background(Color(0xEAF7FBFE), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(16.dp))
-                .padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                EditorTool("‹", "Exit editor", { if (editor.dirty) confirmExit = true else onClose(null) })
-                Column(Modifier.weight(1f).padding(horizontal = 3.dp)) {
-                    Text("CONTROL STUDIO", color = Color(0xFF316589), fontWeight = FontWeight.Black, fontSize = 9.sp, letterSpacing = 0.6.sp, maxLines = 1)
-                    Text("${layout.name} · ${if (editor.dirty) "Unsaved" else "Saved"}", color = Color(0xFF294554), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // CS Plus-style pull handle: keep the canvas clear and put editor actions in the side drawer.
+            Column(
+                Modifier.align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    Modifier.width(62.dp).height(34.dp)
+                        .background(Color(0xFFF2F3F5), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0xFFD5D8DE), RoundedCornerShape(20.dp))
+                        .clickable { menu = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☰", color = Color(0xFF29313A), fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 }
-                Row(Modifier.weight(1.8f, fill = false).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    EditorTool(mode.uppercase(), "Choose mode and tools", { menu = true })
-                    EditorTool("+", "Add controls", { menu = true })
-                    EditorTool("↶", "Undo", { edit { editor.undo() } }, enabled = editor.canUndo)
-                    EditorTool("↷", "Redo", { edit { editor.redo() } }, enabled = editor.canRedo)
-                    EditorTool(if (grid) "GRID ✓" else "GRID", "Toggle grid", { grid = !grid })
-                    val stick = layout.elements(mode).firstOrNull { it.id == selected && it.kind == ElementKind.JOYSTICK }
-                        ?: layout.elements(mode).firstOrNull { it.kind == ElementKind.JOYSTICK && it.joystick?.role == JoystickRole.MOVEMENT }
-                    if (stick != null && stick.joystick?.role == JoystickRole.MOVEMENT) {
-                        val locked = stick.joystick?.forwardLock == true
-                        EditorTool(if (locked) "LOCK ON" else "LOCK OFF", "Toggle joystick forward lock", {
-                            edit { editor.update(mode, stick.id, false) { e -> e.copy(joystick = (e.joystick ?: JoystickConfig()).copy(forwardLock = !locked)) } }
-                            message = if (locked) "Joystick lock off" else "Push up and release to auto-run; touch again to stop"
-                        })
-                    }
-                    EditorTool("⚙", "All editor tools", { menu = true })
-                }
-                EditorTool("SAVE", "Save layout", { if (save()) { version++; message = "Layout saved" } }, primary = true)
+                Text(
+                    "${layout.name} · ${if (editor.dirty) "Unsaved" else "Saved"}",
+                    color = Color.White, fontSize = 9.sp, maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp)
+                        .background(Color(0x990D1117), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                )
             }
             if (layout.elements(mode).isEmpty()) Column(Modifier.align(Alignment.Center).glass(CardShape, strong = true).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 IconChip("gamepad", Tint.VIOLET, 52.dp, Modifier.floating())
@@ -331,12 +343,38 @@ open class ControlEditorActivity : ComponentActivity() {
         }
 
         // ---------------------------------------------------------------- editor menu (two columns: fits a landscape phone)
-        if (menu) GlassDialog({ menu = false }, "Control studio · Tools", widthFraction = 0.90f, icon = "gamepad", tint = Tint.VIOLET, buttons = {
-            GlassButton("Exit", { menu = false; if (editor.dirty) confirmExit = true else onClose(null) }, height = 34.dp, fontSize = 11.sp)
-            GlassButton("Save", { if (save()) { menu = false; message = "Saved" } }, icon = "check", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Save & exit", { if (save()) onClose(editor.current.id) }, style = GlassStyle.PRIMARY, icon = "door", height = 34.dp, fontSize = 11.sp)
-        }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (menu) Dialog(
+            onDismissRequest = { menu = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x66000000)).clickable { menu = false },
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(
+                    Modifier.fillMaxHeight().widthIn(min = 320.dp, max = 480.dp).fillMaxWidth(0.52f)
+                        .background(Color(0xFFF3F4F6), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) {}
+                        .padding(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("CONTROL EDITOR", color = Color(0xFF20252B), fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 0.7.sp)
+                            Text("Add controls and manage your layout", color = Color(0xFF69727D), fontSize = 10.sp)
+                        }
+                        EditorTool("×", "Close editor menu", { menu = false })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GlassButton("Exit", { menu = false; if (editor.dirty) confirmExit = true else onClose(null) }, Modifier.weight(1f), height = 34.dp, fontSize = 10.sp)
+                        GlassButton("Save", { if (save()) { menu = false; message = "Saved" } }, Modifier.weight(1f), icon = "check", height = 34.dp, fontSize = 10.sp)
+                        GlassButton("Save & exit", { if (save()) onClose(editor.current.id) }, Modifier.weight(1f), style = GlassStyle.PRIMARY, icon = "door", height = 34.dp, fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     GroupLabel("Mode")
                     Row(Modifier.horizontalScrollCompat(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -391,6 +429,8 @@ open class ControlEditorActivity : ComponentActivity() {
                             message = "Layout JSON copied"; menu = false }, icon = "book")
                         LinkButton("Paste JSON", { importing = true; menu = false }, icon = "edit")
                         LinkButton("Reset", { edit { editor.resetAll(DefaultLayouts.defaultTouch()) }; mode = editor.current.defaultMode; menu = false }, icon = "warning", style = GlassStyle.DANGER)
+                    }
+                }
                     }
                 }
             }
@@ -458,19 +498,64 @@ open class ControlEditorActivity : ComponentActivity() {
                                  onChange: (Boolean, (ControlElement) -> ControlElement) -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
         var pickSlot by remember { mutableStateOf<Int?>(null) }
         var pickJoy by remember { mutableStateOf<String?>(null) }
+        val context = LocalContext.current
+        val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) runCatching {
+                val mime = context.contentResolver.getType(uri) ?: "image/png"
+                require(mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml")) { "Choose a PNG, JPEG, WebP, GIF or SVG image" }
+                val bytes = context.contentResolver.openInputStream(uri)!!.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 4 * 1024 * 1024) { "Image must be 4 MB or smaller" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                require(bytes.isNotEmpty()) { "Image is empty" }
+                "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+            }.onSuccess { data ->
+                onChange(false) { it.copy(customIcon = data, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) }
+            }.onFailure { Toast.makeText(context, it.message ?: "Could not load image", Toast.LENGTH_SHORT).show() }
+        }
         val title = when { e.drawer != null -> "Edit drawer"; e.kind == ElementKind.BUTTON -> "Edit button"; e.kind == ElementKind.JOYSTICK -> "Edit joystick"; e.kind == ElementKind.FPS -> "Edit FPS counter"; else -> "Edit touchpad" }
-        GlassDialog(onDismiss, title, widthFraction = 0.9f, icon = when (e.kind) { ElementKind.BUTTON -> "plus"; ElementKind.JOYSTICK -> "gamepad"; else -> "mouse" },
-            tint = when (e.kind) { ElementKind.BUTTON -> Tint.INDIGO; ElementKind.JOYSTICK -> Tint.VIOLET; else -> Tint.SKY }, buttons = {
-            GlassButton("Delete", onDelete, style = GlassStyle.DANGER, icon = "trash", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Duplicate", onDuplicate, icon = "plus", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Done", onDismiss, style = GlassStyle.PRIMARY, icon = "check", height = 34.dp, fontSize = 11.sp)
-        }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(
+                    Modifier.fillMaxHeight().widthIn(min = 340.dp, max = 560.dp).fillMaxWidth(0.58f)
+                        .background(Color(0xFFF3F4F6), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) {}
+                        .padding(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title.uppercase(), color = Color(0xFF20252B), fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 0.5.sp)
+                            Text("Control properties", color = Color(0xFF69727D), fontSize = 10.sp)
+                        }
+                        EditorTool("×", "Close properties", onDismiss)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // ---- what it does
                 Column(Modifier.weight(1f)) {
                     AppTextField(e.label, { v -> onChange(true) { it.copy(label = v.take(24)) } }, "Label", placeholder = "empty = key names")
                     if (e.kind == ElementKind.FPS) {
                         ChoiceRow("Style", FpsStyle.entries, e.fpsStyle ?: FpsStyle.CLASSIC, label = { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { st -> onChange(false) { it.copy(fpsStyle = st) } }
+                        SliderRow("Text size", e.fpsTextSize, 0f..48f, format = { if (it < 1f) "Auto" else "${it.toInt()} sp" }) { v -> onChange(true) { it.copy(fpsTextSize = if (v < 1f) 0f else v) } }
+                        SwitchRow("Show FPS label", null, e.fpsShowUnit) { v -> onChange(false) { it.copy(fpsShowUnit = v) } }
                     }
                     if (e.drawer != null) {
                         ChoiceRow("Opens", DrawerOrientation.entries, e.drawer!!.orientation, label = { when (it) { DrawerOrientation.DOWN -> "Down"; DrawerOrientation.UP -> "Up"; DrawerOrientation.LEFT -> "Left"; DrawerOrientation.RIGHT -> "Right"; DrawerOrientation.FREE -> "Free" } }) { o ->
@@ -526,6 +611,15 @@ open class ControlEditorActivity : ComponentActivity() {
                 }
                 // ---- how it looks
                 Column(Modifier.weight(1f)) {
+                    if (e.kind == ElementKind.BUTTON) {
+                        GroupLabel("Button image")
+                        GlassButton("Choose image", { iconPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml")) },
+                            Modifier.fillMaxWidth(), icon = "image", height = 32.dp, fontSize = 10.sp)
+                        if (e.customIcon != null || e.iconType != 0) {
+                            GlassButton("Remove image", { onChange(false) { it.copy(customIcon = null, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) } },
+                                Modifier.fillMaxWidth(), enabled = true, icon = "trash", height = 30.dp, fontSize = 10.sp)
+                        }
+                    }
                     SliderRow("Width", e.widthDp, 24f..320f, format = { "${it.toInt()} dp" }) { v -> onChange(true) { it.copy(widthDp = v) } }
                     SliderRow("Height", e.heightDp, 24f..320f, format = { "${it.toInt()} dp" }) { v -> onChange(true) { it.copy(heightDp = v) } }
                     SliderRow("Opacity", e.opacity, 0f..1f, format = { "${(it * 100).toInt()}%" }) { v -> onChange(true) { it.copy(opacity = v) } }
@@ -545,8 +639,16 @@ open class ControlEditorActivity : ComponentActivity() {
                     }
                 }
             }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        GlassButton("Delete", onDelete, Modifier.weight(1f), style = GlassStyle.DANGER, icon = "trash", height = 36.dp, fontSize = 10.sp)
+                        GlassButton("Duplicate", onDuplicate, Modifier.weight(1f), icon = "plus", height = 36.dp, fontSize = 10.sp)
+                        GlassButton("Done", onDismiss, Modifier.weight(1f), style = GlassStyle.PRIMARY, icon = "check", height = 36.dp, fontSize = 10.sp)
+                    }
+                }
+            }
         }
-        pickSlot?.let { slot ->
+                pickSlot?.let { slot ->
             KeyPicker(layout, mode, onDismiss = { pickSlot = null }) { a ->
                 onChange(false) { el -> val list = el.actions.toMutableList(); if (slot < list.size) list[slot] = a else list += a; el.copy(actions = list.take(4)) }
                 pickSlot = null
@@ -662,6 +764,46 @@ open class ControlEditorActivity : ComponentActivity() {
 }
 
 private val SWATCHES = listOf(0xFF1E1E26, 0xFF30343D, 0xFF4A4F5C, 0xFFC5CBD5, 0xFFFFFFFF, 0xFF2E7D32, 0xFF1565C0, 0xFF6A1B9A, 0xFFC62828, 0xFFEF6C00, 0xFFF9A825, 0xFF00838F)
+private fun decodeControlImagePreview(data: String): android.graphics.Bitmap? = runCatching {
+    val comma = data.indexOf(',')
+    require(comma >= 0 && data.length <= 6 * 1024 * 1024)
+    val mime = data.substringAfter("data:").substringBefore(';').lowercase()
+    val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
+    when (mime) {
+        "image/svg+xml" -> {
+            val svg = com.caverock.androidsvg.SVG.getFromInputStream(java.io.ByteArrayInputStream(bytes))
+            var w = svg.documentWidth; var h = svg.documentHeight
+            if (w <= 0f || h <= 0f) {
+                val box = svg.documentViewBox
+                if (box != null && box.width() > 0f && box.height() > 0f) { w = box.width(); h = box.height() }
+                else { w = 256f; h = 256f }
+            }
+            val scale = minOf(256f / w, 256f / h, 1f)
+            val bitmap = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceIn(1, 256), (h * scale).toInt().coerceIn(1, 256), android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap)
+            svg.documentWidth = bitmap.width.toFloat(); svg.documentHeight = bitmap.height.toFloat()
+            svg.renderToCanvas(canvas)
+            bitmap
+        }
+        "image/gif" -> {
+            val movie = android.graphics.Movie.decodeByteArray(bytes, 0, bytes.size) ?: return null
+            val w = movie.width().coerceAtLeast(1); val h = movie.height().coerceAtLeast(1)
+            val scale = minOf(256f / w, 256f / h, 1f)
+            val bitmap = android.graphics.Bitmap.createBitmap((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap); canvas.scale(scale, scale); movie.setTime(0); movie.draw(canvas, 0f, 0f)
+            bitmap
+        }
+        else -> {
+            val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192)
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 256) sample *= 2
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+        }
+    }
+}.getOrNull()
+
 
 /** Same editor, translucent, in the game process: edits are applied to the running game when saved. */
 class ControlEditorOverlayActivity : ControlEditorActivity() {

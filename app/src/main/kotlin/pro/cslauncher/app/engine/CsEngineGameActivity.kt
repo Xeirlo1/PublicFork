@@ -219,7 +219,7 @@ class CsEngineGameActivity : NativeActivity(), CsEngineMenuHost {
         gamepad = GamepadEngine(GamepadMapping(), touch.tracker, sink, resources.displayMetrics.density, cursor)
         touch.setCursorGrabbed(false); gamepad.cursorGrabbed = false
 
-        overlay = TouchOverlayView(this, touch, cursor)
+        overlay = TouchOverlayView(this, touch, cursor, gameDir ?: filesDir)
         overlay.textTarget = sink
         overlay.textEditorEnabled = false
         overlay.dismissKeyboard = { userKeyboard = false; sink.manualKeyboard = false; setKeyboard(false) }
