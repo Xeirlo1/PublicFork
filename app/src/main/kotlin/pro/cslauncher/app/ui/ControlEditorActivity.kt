@@ -276,37 +276,29 @@ open class ControlEditorActivity : ComponentActivity() {
                 }
             }
 
-            // Light, compact tool dock keeps the game preview visible and actions reachable on phones.
-            Row(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                .padding(horizontal = 10.dp, vertical = 7.dp).widthIn(max = 720.dp).fillMaxWidth()
-                .background(Color(0xEAF7FBFE), RoundedCornerShape(16.dp))
-                .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(16.dp))
-                .padding(horizontal = 6.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                EditorTool("‹", "Exit editor", { if (editor.dirty) confirmExit = true else onClose(null) })
-                Column(Modifier.weight(1f).padding(horizontal = 3.dp)) {
-                    Text("CONTROL STUDIO", color = Color(0xFF316589), fontWeight = FontWeight.Black, fontSize = 9.sp, letterSpacing = 0.6.sp, maxLines = 1)
-                    Text("${layout.name} · ${if (editor.dirty) "Unsaved" else "Saved"}", color = Color(0xFF294554), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // CS Plus-style pull handle: keep the canvas clear and put editor actions in the side drawer.
+            Column(
+                Modifier.align(Alignment.TopCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    Modifier.width(62.dp).height(34.dp)
+                        .background(Color(0xFFF2F3F5), RoundedCornerShape(20.dp))
+                        .border(1.dp, Color(0xFFD5D8DE), RoundedCornerShape(20.dp))
+                        .clickable { menu = true },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☰", color = Color(0xFF29313A), fontWeight = FontWeight.Bold, fontSize = 19.sp)
                 }
-                Row(Modifier.weight(1.8f, fill = false).horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    EditorTool(mode.uppercase(), "Choose mode and tools", { menu = true })
-                    EditorTool("+", "Add controls", { menu = true })
-                    EditorTool("↶", "Undo", { edit { editor.undo() } }, enabled = editor.canUndo)
-                    EditorTool("↷", "Redo", { edit { editor.redo() } }, enabled = editor.canRedo)
-                    EditorTool(if (grid) "GRID ✓" else "GRID", "Toggle grid", { grid = !grid })
-                    val stick = layout.elements(mode).firstOrNull { it.id == selected && it.kind == ElementKind.JOYSTICK }
-                        ?: layout.elements(mode).firstOrNull { it.kind == ElementKind.JOYSTICK && it.joystick?.role == JoystickRole.MOVEMENT }
-                    if (stick != null && stick.joystick?.role == JoystickRole.MOVEMENT) {
-                        val locked = stick.joystick?.forwardLock == true
-                        EditorTool(if (locked) "LOCK ON" else "LOCK OFF", "Toggle joystick forward lock", {
-                            edit { editor.update(mode, stick.id, false) { e -> e.copy(joystick = (e.joystick ?: JoystickConfig()).copy(forwardLock = !locked)) } }
-                            message = if (locked) "Joystick lock off" else "Push up and release to auto-run; touch again to stop"
-                        })
-                    }
-                    EditorTool("⚙", "All editor tools", { menu = true })
-                }
-                EditorTool("SAVE", "Save layout", { if (save()) { version++; message = "Layout saved" } }, primary = true)
+                Text(
+                    "${layout.name} · ${if (editor.dirty) "Unsaved" else "Saved"}",
+                    color = Color.White, fontSize = 9.sp, maxLines = 1,
+                    modifier = Modifier.padding(top = 4.dp)
+                        .background(Color(0x990D1117), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                )
             }
             if (layout.elements(mode).isEmpty()) Column(Modifier.align(Alignment.Center).glass(CardShape, strong = true).padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 IconChip("gamepad", Tint.VIOLET, 52.dp, Modifier.floating())
@@ -331,12 +323,38 @@ open class ControlEditorActivity : ComponentActivity() {
         }
 
         // ---------------------------------------------------------------- editor menu (two columns: fits a landscape phone)
-        if (menu) GlassDialog({ menu = false }, "Control studio · Tools", widthFraction = 0.90f, icon = "gamepad", tint = Tint.VIOLET, buttons = {
-            GlassButton("Exit", { menu = false; if (editor.dirty) confirmExit = true else onClose(null) }, height = 34.dp, fontSize = 11.sp)
-            GlassButton("Save", { if (save()) { menu = false; message = "Saved" } }, icon = "check", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Save & exit", { if (save()) onClose(editor.current.id) }, style = GlassStyle.PRIMARY, icon = "door", height = 34.dp, fontSize = 11.sp)
-        }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (menu) Dialog(
+            onDismissRequest = { menu = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x66000000)).clickable { menu = false },
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(
+                    Modifier.fillMaxHeight().widthIn(min = 320.dp, max = 480.dp).fillMaxWidth(0.52f)
+                        .background(Color(0xFFF3F4F6), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) {}
+                        .padding(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("CONTROL EDITOR", color = Color(0xFF20252B), fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 0.7.sp)
+                            Text("Add controls and manage your layout", color = Color(0xFF69727D), fontSize = 10.sp)
+                        }
+                        EditorTool("×", "Close editor menu", { menu = false })
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GlassButton("Exit", { menu = false; if (editor.dirty) confirmExit = true else onClose(null) }, Modifier.weight(1f), height = 34.dp, fontSize = 10.sp)
+                        GlassButton("Save", { if (save()) { menu = false; message = "Saved" } }, Modifier.weight(1f), icon = "check", height = 34.dp, fontSize = 10.sp)
+                        GlassButton("Save & exit", { if (save()) onClose(editor.current.id) }, Modifier.weight(1f), style = GlassStyle.PRIMARY, icon = "door", height = 34.dp, fontSize = 10.sp)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     GroupLabel("Mode")
                     Row(Modifier.horizontalScrollCompat(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -391,6 +409,8 @@ open class ControlEditorActivity : ComponentActivity() {
                             message = "Layout JSON copied"; menu = false }, icon = "book")
                         LinkButton("Paste JSON", { importing = true; menu = false }, icon = "edit")
                         LinkButton("Reset", { edit { editor.resetAll(DefaultLayouts.defaultTouch()) }; mode = editor.current.defaultMode; menu = false }, icon = "warning", style = GlassStyle.DANGER)
+                    }
+                }
                     }
                 }
             }
@@ -459,13 +479,32 @@ open class ControlEditorActivity : ComponentActivity() {
         var pickSlot by remember { mutableStateOf<Int?>(null) }
         var pickJoy by remember { mutableStateOf<String?>(null) }
         val title = when { e.drawer != null -> "Edit drawer"; e.kind == ElementKind.BUTTON -> "Edit button"; e.kind == ElementKind.JOYSTICK -> "Edit joystick"; e.kind == ElementKind.FPS -> "Edit FPS counter"; else -> "Edit touchpad" }
-        GlassDialog(onDismiss, title, widthFraction = 0.9f, icon = when (e.kind) { ElementKind.BUTTON -> "plus"; ElementKind.JOYSTICK -> "gamepad"; else -> "mouse" },
-            tint = when (e.kind) { ElementKind.BUTTON -> Tint.INDIGO; ElementKind.JOYSTICK -> Tint.VIOLET; else -> Tint.SKY }, buttons = {
-            GlassButton("Delete", onDelete, style = GlassStyle.DANGER, icon = "trash", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Duplicate", onDuplicate, icon = "plus", height = 34.dp, fontSize = 11.sp)
-            GlassButton("Done", onDismiss, style = GlassStyle.PRIMARY, icon = "check", height = 34.dp, fontSize = 11.sp)
-        }) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Dialog(
+            onDismissRequest = onDismiss,
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                Modifier.fillMaxSize().background(Color(0x66000000)).clickable(onClick = onDismiss),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Column(
+                    Modifier.fillMaxHeight().widthIn(min = 340.dp, max = 560.dp).fillMaxWidth(0.58f)
+                        .background(Color(0xFFF3F4F6), RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp))
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null
+                        ) {}
+                        .padding(16.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(title.uppercase(), color = Color(0xFF20252B), fontWeight = FontWeight.Black, fontSize = 13.sp, letterSpacing = 0.5.sp)
+                            Text("Control properties", color = Color(0xFF69727D), fontSize = 10.sp)
+                        }
+                        EditorTool("×", "Close properties", onDismiss)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // ---- what it does
                 Column(Modifier.weight(1f)) {
                     AppTextField(e.label, { v -> onChange(true) { it.copy(label = v.take(24)) } }, "Label", placeholder = "empty = key names")
@@ -545,8 +584,16 @@ open class ControlEditorActivity : ComponentActivity() {
                     }
                 }
             }
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        GlassButton("Delete", onDelete, Modifier.weight(1f), style = GlassStyle.DANGER, icon = "trash", height = 36.dp, fontSize = 10.sp)
+                        GlassButton("Duplicate", onDuplicate, Modifier.weight(1f), icon = "plus", height = 36.dp, fontSize = 10.sp)
+                        GlassButton("Done", onDismiss, Modifier.weight(1f), style = GlassStyle.PRIMARY, icon = "check", height = 36.dp, fontSize = 10.sp)
+                    }
+                }
+            }
         }
-        pickSlot?.let { slot ->
+                pickSlot?.let { slot ->
             KeyPicker(layout, mode, onDismiss = { pickSlot = null }) { a ->
                 onChange(false) { el -> val list = el.actions.toMutableList(); if (slot < list.size) list[slot] = a else list += a; el.copy(actions = list.take(4)) }
                 pickSlot = null
