@@ -67,7 +67,7 @@ jobs:
           SDKM=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           echo "Using $SDKM (ANDROID_HOME=$ANDROID_HOME)"
           (yes | "$SDKM" --licenses > /dev/null) || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "ndk;27.3.13750724" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" "ndk;$NDK_VERSION" "ndk;27.3.13750724" "ndk;28.2.13676358" "cmake;3.22.1" > /tmp/sdk.log || { tail -50 /tmp/sdk.log; exit 1; }
           echo "sdk.dir=$ANDROID_HOME" > local.properties
 
       - name: Package the matching ARM32 C++ runtime
@@ -112,6 +112,31 @@ jobs:
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/$NDK_VERSION"
           for ABI in arm64-v8a armeabi-v7a; do
             tools/natives/build_extras.sh "$ABI" "payload/bundled/$ABI"
+          done
+
+      - name: Build LTW renderer component for ARM64 + ARM32
+        env:
+          LTW_COMMIT: 0d2adfb90f25dba459f6281c0170df09b4f49e8f
+        run: |
+          set -euo pipefail
+          git clone https://github.com/MojoLauncher/LTW.git ltw-src
+          git -C ltw-src checkout --detach "$LTW_COMMIT"
+          cd ltw-src
+          chmod +x ./gradlew
+          ./gradlew :ltw:assembleRelease --no-daemon
+          AAR=$(find ltw/build/outputs/aar -name 'ltw-release.aar' -type f | head -1)
+          test -s "$AAR"
+          cd ..
+          mkdir -p /tmp/ltw-aar
+          unzip -o "ltw-src/$AAR" 'jni/*/libltw.so' -d /tmp/ltw-aar
+          for ABI in arm64-v8a armeabi-v7a; do
+            SO="/tmp/ltw-aar/jni/$ABI/libltw.so"
+            test -s "$SO" || { echo "::error::LTW upstream AAR does not contain libltw.so for $ABI"; exit 1; }
+            STAGE="$RUNNER_TEMP/ltw-stage-$ABI"
+            mkdir -p "$STAGE/lib"
+            install -m 0644 "$SO" "$STAGE/lib/libltw.so"
+            python3 tools/natives/make_component.py --abi "$ABI" --out "payload/bundled/$ABI" \\
+              --component "ltw|LTW (Large Thin Wrapper)|0d2adfb90f|renderer|LGPL-3.0|MojoLauncher/LTW@0d2adfb90f25dba459f6281c0170df09b4f49e8f|lib:libltw.so|$STAGE"
           done
 
       - name: Install generated bundles into app assets
@@ -178,6 +203,7 @@ jobs:
             grep -q "assets/bundled/$ABI/components/lwjgl3-android.zip" /tmp/bundled.txt
             grep -q "assets/bundled/$ABI/components/lwjgl34-android.zip" /tmp/bundled.txt
             grep -q "assets/bundled/$ABI/components/gl4es.zip" /tmp/bundled.txt
+            grep -q "assets/bundled/$ABI/components/ltw.zip" /tmp/bundled.txt
             grep -q "assets/bundled/$ABI/components/mobileglues.zip" /tmp/bundled.txt
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsglfw.so"
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q "lib/$ABI/libcsrelay.so"
