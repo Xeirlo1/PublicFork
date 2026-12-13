@@ -72,8 +72,8 @@ class RichPresenceTest {
         assertEquals(PresenceComposer.DISPLAY_NAME, home.statusDisplayType)
 
         val launching = PresenceComposer.compose(PresenceInput(Scene.LAUNCHING, fabric, mods = 42))
-        assertEquals("Launching Minecraft", launching.details)
-        assertEquals("Fabric 1.21.11", launching.state)
+        assertEquals("Playing Minecraft", launching.details)
+        assertEquals("Starting • Fabric 1.21.11", launching.state)
 
         val loading = PresenceComposer.compose(PresenceInput(Scene.LOADING, fabric))
         assertEquals("Playing Minecraft", loading.details)
