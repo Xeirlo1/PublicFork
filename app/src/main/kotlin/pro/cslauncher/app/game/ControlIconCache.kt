@@ -128,7 +128,8 @@ internal class ControlIconCache(
                     ZipFile(jar).use { zip ->
                         val entry = zip.getEntry("assets/minecraft/textures/gui/$source") ?: return@use
                         zip.getInputStream(entry).use { input ->
-                            file.outputStream().use { output -> input.copyTo(output) }
+                            val imageBytes = readBounded(input, 16 * 1024 * 1024)
+                            file.writeBytes(imageBytes)
                         }
                         copied = file.isFile && file.length() > 0
                     }
