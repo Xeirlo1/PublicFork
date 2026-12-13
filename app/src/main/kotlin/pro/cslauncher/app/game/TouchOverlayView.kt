@@ -22,7 +22,8 @@ import pro.cslauncher.core.settings.CursorShape
  * Redraws only when the engine reports a change (no idle animation loop). Also acts as the soft-keyboard target.
  */
 @SuppressLint("ViewConstructor")
-class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor: DynamicCursor) : View(ctx) {
+class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor: DynamicCursor, gameDir: java.io.File) : View(ctx) {
+    private val iconCache = ControlIconCache(ctx, java.io.File(gameDir, "versions"))
     /** Draws the cursor the game asks for (dynamic cursor). */
     val gameCursor by lazy { GameCursorPainter(resources.displayMetrics.density) }
     private val density = resources.displayMetrics.density
@@ -253,8 +254,11 @@ class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor
                         c.drawRoundRect(rect, radius, radius, fill)
                         stroke.color = if (active) 0xFFC5CBD5.toInt() else 0xFF34343F.toInt(); stroke.alpha = alpha
                         c.drawRoundRect(rect, radius, radius, stroke)
-                        val label = el.label.ifBlank { el.actions.firstOrNull()?.describe() ?: "" }
-                        if (label.isNotEmpty()) { text.alpha = alpha.coerceAtLeast(160); c.drawText(label.take(10), rect.centerX(), rect.centerY() - (text.descent() + text.ascent()) / 2, text) }
+                        val hasImage = iconCache.draw(c, el, rect, alpha.coerceAtLeast(160)) { postInvalidateOnAnimation() }
+                        if (!hasImage) {
+                            val label = el.label.ifBlank { el.actions.firstOrNull()?.describe() ?: "" }
+                            if (label.isNotEmpty()) { text.alpha = alpha.coerceAtLeast(160); c.drawText(label.take(10), rect.centerX(), rect.centerY() - (text.descent() + text.ascent()) / 2, text) }
+                        }
                     }
                 }
             }
@@ -322,8 +326,11 @@ class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor
             custom.color = sc; custom.alpha = (Color.alpha(sc) * a).toInt().coerceIn(0, 255); custom.strokeWidth = sw
             val h = sw / 2; c.drawRoundRect(r.left + h, r.top + h, r.right - h, r.bottom - h, (radius - h).coerceAtLeast(0f), (radius - h).coerceAtLeast(0f), custom)
         }
-        val label = el.label.ifBlank { el.actions.firstOrNull()?.describe() ?: "" }
-        if (label.isNotEmpty()) drawFitted(c, label, r, 0xFFFFFFFF.toInt(), (255 * a.coerceAtLeast(0.55f)).toInt())
+        val hasImage = iconCache.draw(c, el, r, (255 * a.coerceAtLeast(0.55f)).toInt()) { postInvalidateOnAnimation() }
+        if (!hasImage) {
+            val label = el.label.ifBlank { el.actions.firstOrNull()?.describe() ?: "" }
+            if (label.isNotEmpty()) drawFitted(c, label, r, 0xFFFFFFFF.toInt(), (255 * a.coerceAtLeast(0.55f)).toInt())
+        }
     }
 
     /** Text centred in [r], shrunk to fit its width (emoji and long names included). */
@@ -348,9 +355,11 @@ class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor
         val col = when { f < 0 -> 0xFFB8C2D1.toInt(); f >= 50 -> 0xFF4ADE80.toInt(); f >= 30 -> 0xFFFACC15.toInt(); else -> 0xFFF87171.toInt() }
         val n = if (f < 0) "--" else f.toString()
         val al = (255 * a).toInt()
+        val unit = if (el.fpsShowUnit) " FPS" else ""
+        val size = el.fpsTextSize.takeIf { it > 0f } ?: 14f
         when (el.fpsStyle ?: FpsStyle.CLASSIC) {
-            FpsStyle.CLASSIC -> drawFitted(c, "$n FPS", r, col, al)
-            FpsStyle.MINIMAL -> drawFitted(c, n, r, col, al, 18f)
+            FpsStyle.CLASSIC -> drawFitted(c, n + unit, r, col, al, size)
+            FpsStyle.MINIMAL -> drawFitted(c, n, r, col, al, el.fpsTextSize.takeIf { it > 0f } ?: 18f)
             FpsStyle.STACKED -> {
                 val top = RectF(r.left, r.top, r.right, r.top + r.height() * 0.62f); val bottom = RectF(r.left, r.top + r.height() * 0.55f, r.right, r.bottom - r.height() * 0.06f)
                 drawFitted(c, n, top, col, al, 20f); drawFitted(c, "FPS", bottom, 0xFFFFFFFF.toInt(), (al * 0.8f).toInt(), 9f)
