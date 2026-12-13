@@ -69,6 +69,19 @@ public final class HostAgent {
         @Override
         public byte[] transform(ClassLoader loader, String name, Class<?> redefined, ProtectionDomain pd, byte[] bytes) {
             if (bytes == null || name == null) return null;
+            // Minecraft 1.21.11 added BufferBuilder.lineWidth. On 32-bit Android its first
+            // HUD initialization can write through an uninitialised native vertex pointer and crash
+            // inside Unsafe.putFloat. The width attribute is optional; skip it on this ABI only.
+            if ("net/minecraft/class_287".equals(name) && isArm32Android()) {
+                try {
+                    byte[] fixed = patchArm32BufferBuilderLineWidth(bytes);
+                    if (fixed != null) System.out.println("[cs-host-agent] ARM32 1.21.11 BufferBuilder line-width compatibility fix installed");
+                    return fixed;
+                } catch (Throwable t) {
+                    System.out.println("[cs-host-agent] ARM32 BufferBuilder compatibility patch skipped: " + t);
+                    return null;
+                }
+            }
             // This exact mod class is handled independently of the LAN hooks, which may already have finished.
             if ("net/vulkanmod/vulkan/Renderer".equals(name)) {
                 try {
@@ -156,6 +169,44 @@ public final class HostAgent {
         target.instructions.set(field, new FieldInsnNode(Opcodes.GETFIELD, cn.name, "renderFinishedSemaphores", "Ljava/util/ArrayList;"));
         target.instructions.set(call, new MethodInsnNode(Opcodes.INVOKEVIRTUAL, "java/util/ArrayList", "size", "()I", false));
         return write(cn);
+    }
+
+    /**
+     * 1.21.11's BufferBuilder implements VertexConsumer.lineWidth by writing a float through its
+     * native vertex pointer. The call made while constructing DebugHud faults on 32-bit Android
+     * (ARMv7), across renderers and launchers. Line width is a cosmetic vertex attribute, so use
+     * the default width on this ABI rather than dereferencing the invalid pointer. The exact
+     * intermediary class/method signature makes this a no-op for other game versions.
+     */
+    static byte[] patchArm32BufferBuilderLineWidth(byte[] bytes) {
+        ClassNode cn = read(bytes);
+        if (!"net/minecraft/class_287".equals(cn.name)) return null;
+        MethodNode target = null;
+        for (MethodNode m : cn.methods) {
+            if ("method_75298".equals(m.name) && "(F)Lnet/minecraft/class_4588;".equals(m.desc)
+                    && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0) {
+                if (target != null) return null;
+                target = m;
+            }
+        }
+        if (target == null) return null;
+        target.instructions.clear();
+        target.tryCatchBlocks.clear();
+        if (target.localVariables != null) target.localVariables.clear();
+        target.instructions.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        target.instructions.add(new InsnNode(Opcodes.ARETURN));
+        target.maxStack = 1;
+        target.maxLocals = 2;
+        return write(cn);
+    }
+
+    /** Only apply the vertex-width workaround to Android's 32-bit ARM runtime. */
+    private static boolean isArm32Android() {
+        String arch = System.getProperty("os.arch", "");
+        String bits = System.getProperty("sun.arch.data.model", "");
+        String osVersion = System.getProperty("os.version", "");
+        return ("arm".equalsIgnoreCase(arch) || "armv7l".equalsIgnoreCase(arch))
+                && "32".equals(bits) && osVersion.startsWith("Android");
     }
 
     // ------------------------------------------------------------------ 26.1.2 VulkanMod video-settings fallback
