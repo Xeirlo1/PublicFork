@@ -172,8 +172,8 @@ data class PresenceInput(
 
 object PresenceComposer {
     const val APP_NAME = "Arclight Launcher"
-    // Public launcher logo; Discord requires a public HTTPS image URL for external rich-presence assets.
-    const val LOGO_URL = "https://raw.githubusercontent.com/Xeirlo1/PublicFork/main/app/src/main/res/drawable-nodpi/arclight_logo.png"
+    // Shared Discord Developer Portal asset key used by every launcher and game presence scene.
+    const val LOGO_URL = "arclight_anime_logo"
 
     const val ACTIVITY_PLAYING = 0
     const val DISPLAY_NAME = 0
