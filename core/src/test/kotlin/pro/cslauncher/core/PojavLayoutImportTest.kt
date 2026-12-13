@@ -62,7 +62,7 @@ class PojavLayoutImportTest {
     @Test fun csPlusPresetProvidesTheOriginalDefaultControlSet() {
         val layout = DefaultLayouts.csPlus()
         assertEquals("CS Plus", layout.name)
-        assertEquals(16, layout.elements("game").size)
+        assertEquals(17, layout.elements("game").size)
         assertEquals(listOf(InputAction.ShowKeyboard), el(layout, "Keyboard").actions)
         assertEquals(listOf(InputAction.ToggleOverlay), el(layout, "GUI").actions)
         assertEquals(listOf(InputAction.ToggleVirtualMouse), el(layout, "Mouse").actions)
