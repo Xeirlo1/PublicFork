@@ -13,6 +13,8 @@ import android.os.Looper
 import android.util.Base64
 import android.util.LruCache
 import pro.cslauncher.core.controls.ControlElement
+import com.caverock.androidsvg.SVG
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
@@ -95,14 +97,15 @@ internal class ControlIconCache(
             if (comma < 0 || data.length > 6 * 1024 * 1024) return null
             val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
             if (bytes.size > 4 * 1024 * 1024) return null
-            return decodeBytes(bytes)
+            val mime = data.substringAfter("data:").substringBefore(';').lowercase()
+            return if (mime == "image/svg+xml") decodeSvg(bytes) else decodeBytes(bytes)
         }
         return when (e.iconType) {
             1 -> {
                 val file = e.iconPath?.let(::File) ?: return null
                 if (!file.isFile || file.length() !in 1..(12L * 1024 * 1024)) return null
-                if (file.extension.equals("svg", true)) return null
-                FileInputStream(file).use { decodeBytes(readBounded(it, 12 * 1024 * 1024)) }
+                val bytes = FileInputStream(file).use { readBounded(it, 12 * 1024 * 1024) }
+                if (file.extension.equals("svg", true)) decodeSvg(bytes) else decodeBytes(bytes)
             }
             2 -> decodeAtlas(e)
             else -> null
@@ -161,6 +164,29 @@ internal class ControlIconCache(
         }
         return out.toByteArray()
     }
+
+    private fun decodeSvg(bytes: ByteArray): Bitmap? = runCatching {
+        val svg = SVG.getFromInputStream(ByteArrayInputStream(bytes))
+        var width = svg.documentWidth
+        var height = svg.documentHeight
+        if (width <= 0f || height <= 0f) {
+            val viewBox = svg.documentViewBox
+            if (viewBox != null && viewBox.width() > 0f && viewBox.height() > 0f) {
+                width = viewBox.width(); height = viewBox.height()
+            } else {
+                width = 256f; height = 256f
+            }
+        }
+        val scale = minOf(512f / width, 512f / height, 1f)
+        val outW = (width * scale).toInt().coerceIn(1, 512)
+        val outH = (height * scale).toInt().coerceIn(1, 512)
+        val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        svg.documentWidth = outW.toFloat()
+        svg.documentHeight = outH.toFloat()
+        svg.renderToCanvas(canvas)
+        bitmap
+    }.getOrNull()
 
     private fun decodeBytes(bytes: ByteArray, maxDimension: Int = 512): Bitmap? {
         if (bytes.isEmpty()) return null
