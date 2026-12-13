@@ -116,6 +116,25 @@ open class ControlEditorActivity : ComponentActivity() {
         var version by remember { mutableIntStateOf(0) }
         val layout = remember(version, editor) { editor.current }
         var mode by remember { mutableStateOf(initial.defaultMode) }
+        // Small editor-only previews for imported or newly selected embedded CS Plus images.
+        val iconPreviews = remember(layout, mode) {
+            layout.elements(mode).mapNotNull { el ->
+                val data = el.customIcon ?: return@mapNotNull null
+                runCatching {
+                    val comma = data.indexOf(',')
+                    require(comma >= 0 && data.length <= 6 * 1024 * 1024)
+                    val bytes = Base64.decode(data.substring(comma + 1), Base64.DEFAULT)
+                    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    require(bounds.outWidth in 1..8192 && bounds.outHeight in 1..8192)
+                    var sample = 1
+                    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 256) sample *= 2
+                    val bitmap = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size,
+                        android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
+                    bitmap?.let { el.id to it }
+                }.getOrNull()
+            }.filterNotNull().toMap()
+        }
         var selected by remember { mutableStateOf<String?>(null) }
         var editing by remember { mutableStateOf<String?>(null) }
         var grid by remember { mutableStateOf(false) }
@@ -231,6 +250,7 @@ open class ControlEditorActivity : ComponentActivity() {
                     }
                 }
                 val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFF0F1F5.toInt(); textSize = 11 * density; textAlign = android.graphics.Paint.Align.CENTER; typeface = mono }
+                val iconPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
                 val rects = rectsOf(layout)
                 layout.elements(mode).forEach { e ->
                     val r = rects[e.id] ?: geo.rectOf(e); val isSel = e.id == selected
@@ -272,9 +292,19 @@ open class ControlEditorActivity : ComponentActivity() {
                         e.kind == ElementKind.JOYSTICK -> ""
                         else -> e.kind.name.lowercase()
                     }.let { if (e.drawer != null) "$it ▾" else it }
-                    paint.textSize = minOf(11 * geo.density, r.height * 0.45f).coerceAtLeast(6 * density)
-                    paint.measureText(text).let { tw -> if (tw > r.width * 0.9f && tw > 0f) paint.textSize = (paint.textSize * r.width * 0.9f / tw).coerceAtLeast(6 * density) }
-                    drawContext.canvas.nativeCanvas.drawText(text, r.cx, r.cy - (paint.descent() + paint.ascent()) / 2, paint)
+                    val preview = iconPreviews[e.id]
+                    if (preview != null) {
+                        val maxW = r.width * 0.72f; val maxH = r.height * 0.72f
+                        val scale = minOf(maxW / preview.width, maxH / preview.height)
+                        val w = preview.width * scale; val h = preview.height * scale
+                        val dst = android.graphics.RectF(r.cx - w / 2f, r.cy - h / 2f, r.cx + w / 2f, r.cy + h / 2f)
+                        iconPaint.alpha = (e.opacity.coerceIn(0f, 1f) * 255).toInt()
+                        drawContext.canvas.nativeCanvas.drawBitmap(preview, null, dst, iconPaint)
+                    } else {
+                        paint.textSize = minOf(11 * geo.density, r.height * 0.45f).coerceAtLeast(6 * density)
+                        paint.measureText(text).let { tw -> if (tw > r.width * 0.9f && tw > 0f) paint.textSize = (paint.textSize * r.width * 0.9f / tw).coerceAtLeast(6 * density) }
+                        drawContext.canvas.nativeCanvas.drawText(text, r.cx, r.cy - (paint.descent() + paint.ascent()) / 2, paint)
+                    }
                     if (isSel) { drawCircle(Color.White, 9 * density, Offset(r.right, r.bottom)); drawCircle(Color(0xFF328CC4), 6 * density, Offset(r.right, r.bottom)) }
                 }
             }
@@ -485,7 +515,7 @@ open class ControlEditorActivity : ComponentActivity() {
         val iconPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) runCatching {
                 val mime = context.contentResolver.getType(uri) ?: "image/png"
-                require(mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif")) { "Choose a PNG, JPEG, WebP or GIF image" }
+                require(mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml")) { "Choose a PNG, JPEG, WebP, GIF or SVG image" }
                 val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
                 require(bytes.isNotEmpty() && bytes.size <= 4 * 1024 * 1024) { "Image must be 4 MB or smaller" }
                 "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
@@ -584,7 +614,7 @@ open class ControlEditorActivity : ComponentActivity() {
                 Column(Modifier.weight(1f)) {
                     if (e.kind == ElementKind.BUTTON) {
                         GroupLabel("Button image")
-                        GlassButton("Choose image", { iconPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif")) },
+                        GlassButton("Choose image", { iconPicker.launch(arrayOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml")) },
                             Modifier.fillMaxWidth(), icon = "image", height = 32.dp, fontSize = 10.sp)
                         if (e.customIcon != null || e.iconType != 0) {
                             GlassButton("Remove image", { onChange(false) { it.copy(customIcon = null, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) } },
