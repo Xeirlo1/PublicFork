@@ -133,12 +133,19 @@ internal class ControlIconCache(
             }
         }
         if (!file.isFile || file.length() !in 1..(16L * 1024 * 1024)) return null
-        val atlas = FileInputStream(file).use { decodeBytes(readBounded(it, 16 * 1024 * 1024)) } ?: return null
+        val bytes = FileInputStream(file).use { readBounded(it, 16 * 1024 * 1024) }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 4096 || bounds.outHeight > 4096 ||
+            bounds.outWidth.toLong() * bounds.outHeight.toLong() > 16_000_000L) return null
+        val atlas = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         val x = r[0].coerceIn(0, atlas.width - 1)
         val y = r[1].coerceIn(0, atlas.height - 1)
         val w = r[2].coerceIn(1, atlas.width - x)
         val h = r[3].coerceIn(1, atlas.height - y)
-        return Bitmap.createBitmap(atlas, x, y, w, h)
+        val sprite = Bitmap.createBitmap(atlas, x, y, w, h)
+        if (sprite !== atlas && !atlas.isRecycled) atlas.recycle()
+        return sprite
     }
 
     private fun readBounded(input: java.io.InputStream, limit: Int): ByteArray {
@@ -155,13 +162,13 @@ internal class ControlIconCache(
         return out.toByteArray()
     }
 
-    private fun decodeBytes(bytes: ByteArray): Bitmap? {
+    private fun decodeBytes(bytes: ByteArray, maxDimension: Int = 512): Bitmap? {
         if (bytes.isEmpty()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0 || bounds.outWidth > 8192 || bounds.outHeight > 8192) return null
         var sample = 1
-        while (bounds.outWidth / (sample * 2) >= 256 && bounds.outHeight / (sample * 2) >= 256) sample *= 2
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxDimension) sample *= 2
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 }
