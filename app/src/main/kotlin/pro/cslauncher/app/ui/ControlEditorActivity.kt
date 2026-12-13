@@ -133,7 +133,7 @@ open class ControlEditorActivity : ComponentActivity() {
                         android.graphics.BitmapFactory.Options().apply { inSampleSize = sample })
                     bitmap?.let { el.id to it }
                 }.getOrNull()
-            }.filterNotNull().toMap()
+            }.toMap()
         }
         var selected by remember { mutableStateOf<String?>(null) }
         var editing by remember { mutableStateOf<String?>(null) }
