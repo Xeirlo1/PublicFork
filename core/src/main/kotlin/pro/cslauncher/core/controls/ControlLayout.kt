@@ -329,5 +329,6 @@ object DefaultLayouts {
         return ControlLayout(id = "cs-plus", name = "CS Plus", modes = mapOf("game" to elements), autoModes = false)
     }
 
-    fun all() = listOf(defaultTouch(), csPlus(), compact(), pvp(), creative(), controllerHybrid())
+    // Make the CS Plus preset the first/default starting point for newly created layouts.
+    fun all() = listOf(csPlus(), defaultTouch(), compact(), pvp(), creative(), controllerHybrid())
 }
