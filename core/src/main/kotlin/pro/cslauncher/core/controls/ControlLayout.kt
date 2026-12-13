@@ -64,15 +64,6 @@ import pro.cslauncher.core.util.*
     val kind: ElementKind = ElementKind.BUTTON,
     val label: String = "",
     val icon: String? = null,
-    /** CS Plus foreground image: a data URI, external file, or Minecraft GUI atlas sprite. */
-    val customIcon: String? = null,
-    val iconType: Int = 0,
-    val iconPath: String? = null,
-    val atlasSource: String? = null,
-    val atlasRect: List<Int>? = null,
-    val iconTint: Long? = null,
-    val fpsTextSize: Float = 0f,
-    val fpsShowUnit: Boolean = true,
     val x: Float, val y: Float,                    // centre, normalised to the safe area (0..1)
     val widthDp: Float = 56f, val heightDp: Float = 56f,
     val opacity: Float = 0.55f,
@@ -98,6 +89,15 @@ import pro.cslauncher.core.util.*
     /** Child of the drawer with this id; hidden until the drawer is opened. */
     val parentId: String? = null,
     val fpsStyle: FpsStyle? = null,
+    /** CS Plus foreground image: a data URI, external file, or Minecraft GUI atlas sprite. */
+    val customIcon: String? = null,
+    val iconType: Int = 0,
+    val iconPath: String? = null,
+    val atlasSource: String? = null,
+    val atlasRect: List<Int>? = null,
+    val iconTint: Long? = null,
+    val fpsTextSize: Float = 0f,
+    val fpsShowUnit: Boolean = true,
 ) {
     val isDynamic get() = !dynamicX.isNullOrBlank() && !dynamicY.isNullOrBlank()
     /** Controls that stay on screen while the overlay is hidden, so it can always be brought back. */
