@@ -448,7 +448,7 @@ open class ControlEditorActivity : ComponentActivity() {
                 onDelete = { edit { editor.delete(mode, id) }; selected = null; editing = null })
         }
 
-        if (addingButton) KeyPicker(layout, mode, keysOnly = true, onDismiss = { addingButton = false }) { action ->
+        if (addingButton) KeyPicker(layout, mode, keysOnly = true, includeMouse = true, onDismiss = { addingButton = false }) { action ->
             edit { editor.add(mode, ControlElement(id = "button", label = "", x = 0.5f, y = 0.5f, actions = listOf(action))) }
             selected = editor.current.elements(mode).lastOrNull()?.id
             addingButton = false
@@ -680,13 +680,13 @@ open class ControlEditorActivity : ComponentActivity() {
 
     /** Searchable key/mouse/special action picker. */
     @Composable
-    private fun KeyPicker(layout: ControlLayout, mode: String, keysOnly: Boolean = false, onDismiss: () -> Unit, onPick: (InputAction) -> Unit) {
+    private fun KeyPicker(layout: ControlLayout, mode: String, keysOnly: Boolean = false, includeMouse: Boolean = !keysOnly, onDismiss: () -> Unit, onPick: (InputAction) -> Unit) {
         var q by remember { mutableStateOf("") }
         val groups: List<Pair<String, List<InputAction>>> = remember(layout, mode, keysOnly) {
             val keys = Glfw.names.keys
             fun k(r: Iterable<Int>) = r.filter { it in keys }.map { InputAction.Key(it) as InputAction }
             buildList {
-                if (!keysOnly) add("Mouse" to listOf(InputAction.Mouse(Glfw.MOUSE_LEFT), InputAction.Mouse(Glfw.MOUSE_RIGHT), InputAction.Mouse(Glfw.MOUSE_MIDDLE), InputAction.Scroll(1f), InputAction.Scroll(-1f)))
+                if (includeMouse) add("Mouse" to listOf(InputAction.Mouse(Glfw.MOUSE_LEFT), InputAction.Mouse(Glfw.MOUSE_RIGHT), InputAction.Mouse(Glfw.MOUSE_MIDDLE), InputAction.Scroll(1f), InputAction.Scroll(-1f)))
                 add("Common" to k(listOf(Glfw.KEY_SPACE, Glfw.KEY_LEFT_SHIFT, Glfw.KEY_LEFT_CONTROL, Glfw.KEY_ESCAPE, Glfw.KEY_E, Glfw.KEY_Q, Glfw.KEY_F, Glfw.KEY_T, Glfw.KEY_TAB, Glfw.KEY_ENTER)))
                 add("Letters" to k(Glfw.KEY_A..Glfw.KEY_Z))
                 add("Numbers" to k(Glfw.KEY_0..Glfw.KEY_9))
@@ -702,7 +702,7 @@ open class ControlEditorActivity : ComponentActivity() {
             }
         }
         val perRow = if (LocalConfiguration.current.screenWidthDp >= 600) 6 else 4
-        GlassDialog(onDismiss, if (keysOnly) "Pick a key" else "Pick a key or action", widthFraction = 0.8f, scroll = false, icon = "keyboard", tint = Tint.SLATE, buttons = {
+        GlassDialog(onDismiss, if (includeMouse && keysOnly) "Pick a key or mouse action" else if (keysOnly) "Pick a key" else "Pick a key or action", widthFraction = 0.8f, scroll = false, icon = "keyboard", tint = Tint.SLATE, buttons = {
             GlassButton("Cancel", onDismiss, height = 34.dp, fontSize = 11.sp)
         }) {
             GlassTextField(q, { q = it }, Modifier.fillMaxWidth(), placeholder = "Search keys (e.g. shift, F5)", leadingIcon = "search")
