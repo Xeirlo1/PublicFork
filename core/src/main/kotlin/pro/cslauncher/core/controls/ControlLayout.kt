@@ -288,12 +288,12 @@ object DefaultLayouts {
      * Dynamic positions keep the original edge/spacing behaviour across phone aspect ratios.
      */
     fun csPlus(): ControlLayout {
-        val m = "\\$" + "{margin}"
-        val w = "\\$" + "{width}"
-        val h = "\\$" + "{height}"
-        val b = "\\$" + "{bottom}"
-        val sh = "\\$" + "{screen_height}"
-        val right = "\\$" + "{right}"
+        val m = "\$" + "{margin}"
+        val w = "\$" + "{width}"
+        val h = "\$" + "{height}"
+        val b = "\$" + "{bottom}"
+        val sh = "\$" + "{screen_height}"
+        val right = "\$" + "{right}"
         fun button(id: String, label: String, width: Float, height: Float, x: String, y: String,
                    actions: List<InputAction>, behavior: ButtonBehavior = ButtonBehavior.HOLD) =
             ControlElement(
