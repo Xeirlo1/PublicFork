@@ -135,7 +135,7 @@ jobs:
             STAGE="$RUNNER_TEMP/ltw-stage-$ABI"
             mkdir -p "$STAGE/lib"
             install -m 0644 "$SO" "$STAGE/lib/libltw.so"
-            python3 tools/natives/make_component.py --abi "$ABI" --out "payload/bundled/$ABI" \\
+            python3 tools/natives/make_component.py --abi "$ABI" --out "payload/bundled/$ABI" \
               --component "ltw|LTW (Large Thin Wrapper)|0d2adfb90f|renderer|LGPL-3.0|MojoLauncher/LTW@0d2adfb90f25dba459f6281c0170df09b4f49e8f|lib:libltw.so|$STAGE"
           done
 
