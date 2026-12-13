@@ -64,6 +64,15 @@ import pro.cslauncher.core.util.*
     val kind: ElementKind = ElementKind.BUTTON,
     val label: String = "",
     val icon: String? = null,
+    /** CS Plus foreground image: a data URI, external file, or Minecraft GUI atlas sprite. */
+    val customIcon: String? = null,
+    val iconType: Int = 0,
+    val iconPath: String? = null,
+    val atlasSource: String? = null,
+    val atlasRect: List<Int>? = null,
+    val iconTint: Long? = null,
+    val fpsTextSize: Float = 0f,
+    val fpsShowUnit: Boolean = true,
     val x: Float, val y: Float,                    // centre, normalised to the safe area (0..1)
     val widthDp: Float = 56f, val heightDp: Float = 56f,
     val opacity: Float = 0.55f,
@@ -162,6 +171,12 @@ object ControlLayoutCodec {
                 if (e.drawer != null && e.parentId != null) add("${e.id}: a drawer cannot be inside another drawer")
                 if (e.opacity !in 0f..1f) add("${e.id}: opacity out of range")
                 if (e.label.length > 24) add("${e.id}: label too long")
+                if (e.customIcon != null && (!e.customIcon.startsWith("data:image/") || e.customIcon.length > 6 * 1024 * 1024)) add("${e.id}: invalid or oversized custom image")
+                if (e.iconType !in 0..2) add("${e.id}: unsupported icon type")
+                if (e.iconPath != null && e.iconPath.length > 2048) add("${e.id}: icon path too long")
+                if (e.atlasSource != null && !Regex("^[A-Za-z0-9_.-]{1,64}$").matches(e.atlasSource)) add("${e.id}: invalid atlas source")
+                if (e.atlasRect != null && (e.atlasRect.size != 4 || e.atlasRect[0] < 0 || e.atlasRect[1] < 0 || e.atlasRect[2] <= 0 || e.atlasRect[3] <= 0)) add("${e.id}: invalid atlas rectangle")
+                if (e.fpsTextSize !in 0f..96f) add("${e.id}: FPS text size out of range")
                 if (e.kind == ElementKind.JOYSTICK && e.joystick == null) add("${e.id}: joystick without configuration")
                 e.joystick?.let { j -> if (j.deadZone !in 0f..0.9f) add("${e.id}: dead zone out of range"); listOf(j.forward, j.back, j.left, j.right).filterNot(Glfw::isValidKey).forEach { add("${e.id}: invalid key $it") } }
                 e.requiresModifier?.let { if (!Glfw.isValidKey(it)) add("${e.id}: invalid modifier key") }
