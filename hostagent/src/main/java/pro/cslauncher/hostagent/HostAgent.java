@@ -204,9 +204,12 @@ public final class HostAgent {
     private static boolean isArm32Android() {
         String arch = System.getProperty("os.arch", "");
         String bits = System.getProperty("sun.arch.data.model", "");
-        String osVersion = System.getProperty("os.version", "");
+        String vmName = System.getProperty("java.vm.name", "");
+        String runtimeName = System.getProperty("java.runtime.name", "");
+        boolean androidRuntime = vmName.toLowerCase(java.util.Locale.ROOT).contains("dalvik")
+                || runtimeName.toLowerCase(java.util.Locale.ROOT).contains("android");
         return ("arm".equalsIgnoreCase(arch) || "armv7l".equalsIgnoreCase(arch))
-                && "32".equals(bits) && osVersion.startsWith("Android");
+                && "32".equals(bits) && androidRuntime;
     }
 
     // ------------------------------------------------------------------ 26.1.2 VulkanMod video-settings fallback
