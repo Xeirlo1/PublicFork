@@ -8,7 +8,7 @@ The Developer Portal application is **Arclight Launcher** with application ID
 
 ## What friends see
 
-Every activity is named **Arclight Launcher** and uses the public Arclight logo as its large image.
+Every activity is named **Arclight Launcher** and uses the Discord Developer Portal large-image asset `arclight_anime_logo`.
 
 | Launcher / game state | Details | State |
 |---|---|---|
@@ -26,9 +26,7 @@ party data, or MOTD. No activity buttons are sent.
 
 ## Logo
 
-The large presence image uses the Arclight logo stored at
-`app/src/main/res/drawable-nodpi/arclight_logo.png` in this public repository. Discord requires this image URL to be
-publicly reachable over HTTPS. The Developer Portal application icon should use the same Arclight logo.
+The large presence image uses the Discord Developer Portal asset key `arclight_anime_logo`. The image is managed in the application's Rich Presence → Art Assets page; the Developer Portal application icon remains independent.
 
 ## How the place is detected
 
