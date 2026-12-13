@@ -516,8 +516,20 @@ open class ControlEditorActivity : ComponentActivity() {
             if (uri != null) runCatching {
                 val mime = context.contentResolver.getType(uri) ?: "image/png"
                 require(mime in setOf("image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml")) { "Choose a PNG, JPEG, WebP, GIF or SVG image" }
-                val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-                require(bytes.isNotEmpty() && bytes.size <= 4 * 1024 * 1024) { "Image must be 4 MB or smaller" }
+                val bytes = context.contentResolver.openInputStream(uri)!!.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        require(total <= 4 * 1024 * 1024) { "Image must be 4 MB or smaller" }
+                        output.write(buffer, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                require(bytes.isNotEmpty()) { "Image is empty" }
                 "data:$mime;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
             }.onSuccess { data ->
                 onChange(false) { it.copy(customIcon = data, iconType = 0, iconPath = null, atlasSource = null, atlasRect = null) }
