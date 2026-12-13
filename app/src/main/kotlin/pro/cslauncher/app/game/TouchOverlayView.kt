@@ -362,15 +362,16 @@ class TouchOverlayView(ctx: Context, val engine: TouchEngine, private val cursor
             FpsStyle.MINIMAL -> drawFitted(c, n, r, col, al, el.fpsTextSize.takeIf { it > 0f } ?: 18f)
             FpsStyle.STACKED -> {
                 val top = RectF(r.left, r.top, r.right, r.top + r.height() * 0.62f); val bottom = RectF(r.left, r.top + r.height() * 0.55f, r.right, r.bottom - r.height() * 0.06f)
-                drawFitted(c, n, top, col, al, 20f); drawFitted(c, "FPS", bottom, 0xFFFFFFFF.toInt(), (al * 0.8f).toInt(), 9f)
+                drawFitted(c, n, top, col, al, el.fpsTextSize.takeIf { it > 0f } ?: 20f)
+                if (el.fpsShowUnit) drawFitted(c, "FPS", bottom, 0xFFFFFFFF.toInt(), (al * 0.8f).toInt(), 9f)
             }
             FpsStyle.DETAILED -> {
                 val ms = if (f > 0) "%.1f ms".format(1000f / f) else "-- ms"
-                drawFitted(c, "$n FPS", RectF(r.left, r.top, r.right, r.centerY() + r.height() * 0.05f), col, al, 14f)
+                drawFitted(c, n + unit, RectF(r.left, r.top, r.right, r.centerY() + r.height() * 0.05f), col, al, size)
                 drawFitted(c, ms, RectF(r.left, r.centerY(), r.right, r.bottom), 0xFFFFFFFF.toInt(), (al * 0.75f).toInt(), 10f)
             }
             FpsStyle.METER -> {
-                drawFitted(c, "$n FPS", RectF(r.left, r.top, r.right, r.bottom - r.height() * 0.28f), col, al, 14f)
+                drawFitted(c, n + unit, RectF(r.left, r.top, r.right, r.bottom - r.height() * 0.28f), col, al, size)
                 val pad = r.width() * 0.14f; val bh = (r.height() * 0.1f).coerceAtLeast(2f * density); val by = r.bottom - r.height() * 0.2f
                 fill.color = 0xFFFFFFFF.toInt(); fill.alpha = (al * 0.22f).toInt(); c.drawRoundRect(r.left + pad, by, r.right - pad, by + bh, bh / 2, bh / 2, fill)
                 val frac = (if (f < 0) 0f else f / 120f).coerceIn(0f, 1f)
