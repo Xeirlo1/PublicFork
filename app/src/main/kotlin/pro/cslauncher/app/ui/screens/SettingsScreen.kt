@@ -65,6 +65,7 @@ fun SettingsScreen(vm: LauncherViewModel, onOpen: (Overlay) -> Unit) {
     val reduce = LocalReduceMotion.current
     var selectedCategory by rememberSaveableCategory()
     val s by vm.settings.collectAsStateWithLifecycle()
+    val ui by vm.ui.collectAsStateWithLifecycle()
     var searchQuery by rememberSaveable { mutableStateOf("") }
 
     val filteredCategories = remember(searchQuery) {
@@ -301,7 +302,18 @@ fun SettingsScreen(vm: LauncherViewModel, onOpen: (Overlay) -> Unit) {
                             }
 
                             Category.RENDERING -> {
-                                ChoiceRow("Default Renderer", listOf("auto") + Services.renderers.backends.map { it.id }, s.defaultRenderer, label = { it }) { v -> vm.updateSettings { it.copy(defaultRenderer = v) } }
+                                ChoiceRow("Default Renderer (new instances)", listOf("auto") + Services.renderers.backends.map { it.id }, s.defaultRenderer, label = { id ->
+                                    Services.renderers.byId(id)?.displayName ?: if (id == "auto") "Automatic" else id
+                                }) { v -> vm.updateSettings { it.copy(defaultRenderer = v) } }
+                                Text("This default is used when creating new instances. Existing instances keep their own renderer choice.",
+                                    color = p.textSecondary, fontSize = 10.5.sp, lineHeight = 14.sp)
+                                ui.selected?.let { active ->
+                                    if (!active.isNativeEngine && active.rendererId != s.defaultRenderer) {
+                                        GlassButton("Apply to active instance: " + active.name, {
+                                            vm.saveProfile(active.copy(rendererId = s.defaultRenderer, rendererMemo = null))
+                                        }, style = GlassStyle.PRIMARY, icon = "check", height = 36.dp, fontSize = 10.sp)
+                                    }
+                                }
                                 Text("Vulkan drivers & GPU backends available on this device:", color = p.textSecondary, fontSize = 11.sp)
                                 val vkState = rememberVulkanState()
                                 VulkanDriverLines(vkState.value, pro.cslauncher.core.renderer.VulkanUse.MINECRAFT, "26.3")
