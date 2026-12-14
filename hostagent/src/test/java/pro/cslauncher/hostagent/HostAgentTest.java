@@ -59,6 +59,16 @@ public class HostAgentTest implements Opcodes {
         mv.visitVarInsn(ALOAD, 0);
         mv.visitInsn(ARETURN);
         mv.visitMaxs(0, 0); mv.visitEnd();
+
+        // The HUD constructor also reaches a different BufferBuilder float-write method.
+        mv = cw.visitMethod(ACC_PUBLIC, "method_22912", "(F)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(ALOAD, 0);
+        mv.visitMethodInsn(INVOKESPECIAL, "net/minecraft/class_287", "beginElement", "()J", false);
+        mv.visitVarInsn(FLOAD, 1);
+        mv.visitMethodInsn(INVOKESTATIC, "org/lwjgl/system/MemoryUtil", "memPutFloat", "(JF)V", false);
+        mv.visitInsn(RETURN);
+        mv.visitMaxs(0, 0); mv.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
     }
@@ -115,6 +125,11 @@ public class HostAgentTest implements Opcodes {
         Class<?> memory = loader.loadClass("org.lwjgl.system.MemoryUtil");
         assertEquals(0x12345678L, memory.getField("lastAddress").getLong(null));
         assertEquals(Float.floatToRawIntBits(2.0f), memory.getField("lastBits").getInt(null));
+
+        type.getMethod("method_22912", float.class).invoke(builder, -3.5f);
+        assertEquals("method_22912 must also avoid Unsafe.putFloat", 0x12345678L,
+                memory.getField("lastAddress").getLong(null));
+        assertEquals(Float.floatToRawIntBits(-3.5f), memory.getField("lastBits").getInt(null));
     }
 
 

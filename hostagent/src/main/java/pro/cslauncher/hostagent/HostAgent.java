@@ -75,7 +75,7 @@ public final class HostAgent {
             if ("net/minecraft/class_287".equals(name) && isArm32Android()) {
                 try {
                     byte[] fixed = patchArm32BufferBuilderLineWidth(bytes);
-                    if (fixed != null) System.out.println("[cs-host-agent] ARM32 1.21.11 BufferBuilder line-width compatibility fix installed");
+                    if (fixed != null) System.out.println("[cs-host-agent] ARM32 1.21.11 BufferBuilder float-store compatibility fix installed");
                     return fixed;
                 } catch (Throwable t) {
                     System.out.println("[cs-host-agent] ARM32 BufferBuilder compatibility patch skipped: " + t);
@@ -172,45 +172,37 @@ public final class HostAgent {
     }
 
     /**
-     * 1.21.11's BufferBuilder writes the LineWidth vertex attribute through
-     * MemoryUtil.memPutFloat. On ARM32 Android, the Unsafe.putFloat path faults.
-     * Keep the original beginElement call (it advances the vertex format mask and
-     * obtains the correct address), but store the identical IEEE-754 bits through
-     * MemoryUtil.memPutInt instead. This preserves the required LineWidth element
-     * and avoids the unsupported float-specific Unsafe operation.
+     * Minecraft 1.21.11's BufferBuilder uses MemoryUtil.memPutFloat for more than
+     * the LineWidth attribute (including ordinary HUD vertex data). On ARM32
+     * Android, LWJGL's Unsafe.putFloat path can fault during initial HUD creation.
+     * Keep every original address calculation, vertex-format update and float value,
+     * but store the identical IEEE-754 bits through memPutInt. A 32-bit integer store
+     * writes the same four bytes and avoids the failing float-specific Unsafe path.
+     *
+     * Scope this to BufferBuilder and only the exact LWJGL memPutFloat(JF)V call;
+     * all other classes and ABIs retain their original bytecode.
      */
     static byte[] patchArm32BufferBuilderLineWidth(byte[] bytes) {
         ClassNode cn = read(bytes);
         if (!"net/minecraft/class_287".equals(cn.name)) return null;
-        MethodNode target = null;
-        MethodInsnNode floatStore = null;
         int matches = 0;
         for (MethodNode m : cn.methods) {
-            if ("method_75298".equals(m.name) && "(F)Lnet/minecraft/class_4588;".equals(m.desc)
-                    && (m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT)) == 0) {
-                if (target != null) return null;
-                target = m;
-            }
-        }
-        if (target == null) return null;
-        for (AbstractInsnNode i = target.instructions.getFirst(); i != null; i = i.getNext()) {
-            if (!(i instanceof MethodInsnNode)) continue;
-            MethodInsnNode call = (MethodInsnNode) i;
-            if (call.getOpcode() == Opcodes.INVOKESTATIC
-                    && "org/lwjgl/system/MemoryUtil".equals(call.owner)
-                    && "memPutFloat".equals(call.name) && "(JF)V".equals(call.desc)) {
-                floatStore = call;
+            if ((m.access & (Opcodes.ACC_STATIC | Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) continue;
+            for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
+                if (!(i instanceof MethodInsnNode)) continue;
+                MethodInsnNode call = (MethodInsnNode) i;
+                if (call.getOpcode() != Opcodes.INVOKESTATIC
+                        || !"org/lwjgl/system/MemoryUtil".equals(call.owner)
+                        || !"memPutFloat".equals(call.name) || !"(JF)V".equals(call.desc)) continue;
+                m.instructions.insertBefore(call, new MethodInsnNode(
+                        Opcodes.INVOKESTATIC, "java/lang/Float", "floatToRawIntBits", "(F)I", false));
+                m.instructions.set(call, new MethodInsnNode(
+                        Opcodes.INVOKESTATIC, "org/lwjgl/system/MemoryUtil", "memPutInt", "(JI)V", false));
                 matches++;
             }
         }
-        // Fail closed if this is not the exact bytecode shape we know how to fix.
-        if (matches != 1) return null;
-
-        target.instructions.insertBefore(floatStore, new MethodInsnNode(
-                Opcodes.INVOKESTATIC, "java/lang/Float", "floatToRawIntBits", "(F)I", false));
-        target.instructions.set(floatStore, new MethodInsnNode(
-                Opcodes.INVOKESTATIC, "org/lwjgl/system/MemoryUtil", "memPutInt", "(JI)V", false));
-        return write(cn);
+        // Fail closed if this BufferBuilder version does not contain the expected call shape.
+        return matches == 0 ? null : write(cn);
     }
 
     /** Only apply the vertex-width workaround to Android's 32-bit ARM runtime. */
