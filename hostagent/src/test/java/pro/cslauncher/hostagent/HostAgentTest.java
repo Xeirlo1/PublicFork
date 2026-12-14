@@ -82,6 +82,53 @@ public class HostAgentTest implements Opcodes {
         assertEquals("line-width attribute write must be bypassed", 0, type.getField("writes").getInt(builder));
     }
 
+
+    @Test public void transformerActivatesForAndroidArm32HotSpotProperties() {
+        String[] keys = {"os.arch", "sun.arch.data.model", "java.vm.name", "java.runtime.name", "os.version"};
+        String[] before = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) before[i] = System.getProperty(keys[i]);
+        try {
+            System.setProperty("os.arch", "arm");
+            System.setProperty("sun.arch.data.model", "32");
+            System.setProperty("java.vm.name", "OpenJDK 32-Bit Server VM");
+            System.setProperty("java.runtime.name", "OpenJDK Runtime Environment");
+            System.setProperty("os.version", "Android-13");
+            byte[] patched = new HostAgent.Transformer().transform(null, "net/minecraft/class_287",
+                    null, null, bufferBuilderWithLineWidth());
+            assertNotNull("Android HotSpot ARM32 must activate the 1.21.11 workaround", patched);
+        } finally {
+            for (int i = 0; i < keys.length; i++) {
+                if (before[i] == null) System.clearProperty(keys[i]); else System.setProperty(keys[i], before[i]);
+            }
+        }
+    }
+
+    @Test public void transformerLeavesArm64AndDesktopArm32Unchanged() {
+        String[] keys = {"os.arch", "sun.arch.data.model", "java.vm.name", "java.runtime.name", "os.version"};
+        String[] before = new String[keys.length];
+        for (int i = 0; i < keys.length; i++) before[i] = System.getProperty(keys[i]);
+        try {
+            HostAgent.Transformer transformer = new HostAgent.Transformer();
+            System.setProperty("os.arch", "aarch64");
+            System.setProperty("sun.arch.data.model", "64");
+            System.setProperty("java.vm.name", "OpenJDK 64-Bit Server VM");
+            System.setProperty("java.runtime.name", "OpenJDK Runtime Environment");
+            System.setProperty("os.version", "Android-13");
+            assertNull("ARM64 must not receive the ARM32 bytecode patch",
+                    transformer.transform(null, "net/minecraft/class_287", null, null, bufferBuilderWithLineWidth()));
+
+            System.setProperty("os.arch", "arm");
+            System.setProperty("sun.arch.data.model", "32");
+            System.setProperty("os.version", "Linux-6.1");
+            assertNull("desktop ARM32 must not receive the Android-only patch",
+                    transformer.transform(null, "net/minecraft/class_287", null, null, bufferBuilderWithLineWidth()));
+        } finally {
+            for (int i = 0; i < keys.length; i++) {
+                if (before[i] == null) System.clearProperty(keys[i]); else System.setProperty(keys[i], before[i]);
+            }
+        }
+    }
+
     @Test public void vulkanCleanupUsesOldSemaphoreCountWhenSwapchainGrowsOrShrinks() throws Exception {
         String name = "net.vulkanmod.vulkan.Renderer";
         byte[] original;
