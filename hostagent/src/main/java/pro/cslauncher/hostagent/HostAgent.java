@@ -206,8 +206,12 @@ public final class HostAgent {
         String bits = System.getProperty("sun.arch.data.model", "");
         String vmName = System.getProperty("java.vm.name", "");
         String runtimeName = System.getProperty("java.runtime.name", "");
+        String osVersion = System.getProperty("os.version", "");
+        // AndroidRuntimeEnv sets os.version to "Android-<release>" for the embedded HotSpot VM.
+        // Unlike Dalvik-specific names, this also identifies the OpenJDK Android runtime used by the launcher.
         boolean androidRuntime = vmName.toLowerCase(java.util.Locale.ROOT).contains("dalvik")
-                || runtimeName.toLowerCase(java.util.Locale.ROOT).contains("android");
+                || runtimeName.toLowerCase(java.util.Locale.ROOT).contains("android")
+                || osVersion.toLowerCase(java.util.Locale.ROOT).startsWith("android-");
         return ("arm".equalsIgnoreCase(arch) || "armv7l".equalsIgnoreCase(arch))
                 && "32".equals(bits) && androidRuntime;
     }
