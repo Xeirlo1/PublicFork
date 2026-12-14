@@ -71,7 +71,7 @@ public final class HostAgent {
             if (bytes == null || name == null) return null;
             // Minecraft 1.21.11 added BufferBuilder.lineWidth. On 32-bit Android its first
             // HUD initialization can write through an uninitialised native vertex pointer and crash
-            // inside Unsafe.putFloat. The width attribute is optional; skip it on this ABI only.
+            // inside Unsafe.putFloat. Preserve the required attribute but use a bit-equivalent integer store on this ABI.
             if ("net/minecraft/class_287".equals(name) && isArm32Android()) {
                 try {
                     byte[] fixed = patchArm32BufferBuilderLineWidth(bytes);
