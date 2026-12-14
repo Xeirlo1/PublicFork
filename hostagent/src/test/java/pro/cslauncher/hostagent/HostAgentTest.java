@@ -32,28 +32,60 @@ public class HostAgentTest implements Opcodes {
         }
     }
 
-    /** Minimal intermediary BufferBuilder stand-in with the 1.21.11 lineWidth signature. */
+    /** Minimal intermediary BufferBuilder stand-in with the 1.21.11 lineWidth bytecode shape. */
     static byte[] bufferBuilderWithLineWidth() {
         ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
         cw.visit(V1_8, ACC_PUBLIC, "net/minecraft/class_287", null, "java/lang/Object",
                 new String[] {"net/minecraft/class_4588"});
-        cw.visitField(ACC_PUBLIC, "writes", "I", null, null).visitEnd();
         MethodVisitor mv = cw.visitMethod(ACC_PUBLIC, "<init>", "()V", null, null);
         mv.visitCode();
         mv.visitVarInsn(ALOAD, 0);
         mv.visitMethodInsn(INVOKESPECIAL, "java/lang/Object", "<init>", "()V", false);
         mv.visitInsn(RETURN);
         mv.visitMaxs(0, 0); mv.visitEnd();
+
+        mv = cw.visitMethod(ACC_PRIVATE, "beginElement", "()J", null, null);
+        mv.visitCode();
+        mv.visitLdcInsn(0x12345678L);
+        mv.visitInsn(LRETURN);
+        mv.visitMaxs(0, 0); mv.visitEnd();
+
         mv = cw.visitMethod(ACC_PUBLIC, "method_75298", "(F)Lnet/minecraft/class_4588;", null, null);
         mv.visitCode();
         mv.visitVarInsn(ALOAD, 0);
-        mv.visitInsn(DUP);
-        mv.visitFieldInsn(GETFIELD, "net/minecraft/class_287", "writes", "I");
-        mv.visitInsn(ICONST_1);
-        mv.visitInsn(IADD);
-        mv.visitFieldInsn(PUTFIELD, "net/minecraft/class_287", "writes", "I");
+        mv.visitMethodInsn(INVOKESPECIAL, "net/minecraft/class_287", "beginElement", "()J", false);
+        mv.visitVarInsn(FLOAD, 1);
+        mv.visitMethodInsn(INVOKESTATIC, "org/lwjgl/system/MemoryUtil", "memPutFloat", "(JF)V", false);
         mv.visitVarInsn(ALOAD, 0);
         mv.visitInsn(ARETURN);
+        mv.visitMaxs(0, 0); mv.visitEnd();
+        cw.visitEnd();
+        return cw.toByteArray();
+    }
+
+    /** Stub records the integer store and deliberately fails if the float store remains. */
+    static byte[] memoryUtilStub() {
+        ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+        cw.visit(V1_8, ACC_PUBLIC, "org/lwjgl/system/MemoryUtil", null, "java/lang/Object", null);
+        cw.visitField(ACC_PUBLIC | ACC_STATIC, "lastAddress", "J", null, null).visitEnd();
+        cw.visitField(ACC_PUBLIC | ACC_STATIC, "lastBits", "I", null, null).visitEnd();
+
+        MethodVisitor mv = cw.visitMethod(ACC_PUBLIC | ACC_STATIC, "memPutFloat", "(JF)V", null, null);
+        mv.visitCode();
+        mv.visitTypeInsn(NEW, "java/lang/AssertionError");
+        mv.visitInsn(DUP);
+        mv.visitLdcInsn("unsafe float store must be replaced");
+        mv.visitMethodInsn(INVOKESPECIAL, "java/lang/AssertionError", "<init>", "(Ljava/lang/Object;)V", false);
+        mv.visitInsn(ATHROW);
+        mv.visitMaxs(0, 0); mv.visitEnd();
+
+        mv = cw.visitMethod(ACC_PUBLIC | ACC_STATIC, "memPutInt", "(JI)V", null, null);
+        mv.visitCode();
+        mv.visitVarInsn(LLOAD, 0);
+        mv.visitFieldInsn(PUTSTATIC, "org/lwjgl/system/MemoryUtil", "lastAddress", "J");
+        mv.visitVarInsn(ILOAD, 2);
+        mv.visitFieldInsn(PUTSTATIC, "org/lwjgl/system/MemoryUtil", "lastBits", "I");
+        mv.visitInsn(RETURN);
         mv.visitMaxs(0, 0); mv.visitEnd();
         cw.visitEnd();
         return cw.toByteArray();
@@ -69,17 +101,20 @@ public class HostAgentTest implements Opcodes {
         return cw.toByteArray();
     }
 
-    @Test public void arm32LineWidthWorkaroundSkipsOnlyTheUnsafeOptionalWrite() throws Exception {
+    @Test public void arm32LineWidthWorkaroundPreservesVertexElementUsingIntegerStore() throws Exception {
         byte[] patched = HostAgent.patchArm32BufferBuilderLineWidth(bufferBuilderWithLineWidth());
         assertNotNull("1.21.11 intermediary BufferBuilder should be recognised", patched);
         Loader loader = new Loader();
         loader.classes.put("net.minecraft.class_4588", vertexConsumerInterface());
         loader.classes.put("net.minecraft.class_287", patched);
+        loader.classes.put("org.lwjgl.system.MemoryUtil", memoryUtilStub());
         Class<?> type = loader.loadClass("net.minecraft.class_287");
         Object builder = type.getConstructor().newInstance();
         Object returned = type.getMethod("method_75298", float.class).invoke(builder, 2.0f);
         assertSame(builder, returned);
-        assertEquals("line-width attribute write must be bypassed", 0, type.getField("writes").getInt(builder));
+        Class<?> memory = loader.loadClass("org.lwjgl.system.MemoryUtil");
+        assertEquals(0x12345678L, memory.getField("lastAddress").getLong(null));
+        assertEquals(Float.floatToRawIntBits(2.0f), memory.getField("lastBits").getInt(null));
     }
 
 
